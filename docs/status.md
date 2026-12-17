@@ -2,26 +2,20 @@
 
 **Milestone** · [Prototype 01 — Choose a line](prototype-01.md)
 
-**Phase** · Design review, awaiting scope approval. No implementation or playtest yet.
+**Phase 1** · [Launch and relaunch](phase-1.md) is ready for hands-on testing. Godot 4.8, GDScript and the Compatibility renderer. No add-ons.
 
-**Next decision** · Approve or revise the proposed sequence. The first playable checkpoint ends when the player can pick either opening, rebound, come to rest elsewhere and launch again. Approving the test leaves its tuning and input experiments provisional.
+**Next task** · Play both routes with a controller. Check whether the second tap ever drops a line, whether the laser is understandable while looking away and whether relaunching after drag feels natural. Review the results before starting Phase 2.
 
 ## Recent decisions
 
-- [Movement and launch](design.md#movement-and-launch) — One slingshot serves the opening and recovery. The player chooses the route every time.
-- [Controller and view](design.md#controller-and-view) — The two triggers work independently. Looking around preserves momentum.
-- [Enemies and combat](design.md#enemies-and-combat) — Mass changes the carve. Ordinary contact is safe, so the player can learn that difference before attacks enter play.
+- [Standstill controls](experiments.md) — Approved for the first build. Either trigger can go first. Load independently and tap the loaded pair together so there is time to inspect the preview.
+- [Movement](design.md#movement-and-launch) — The opening and recovery share one rule. Phase 1 isolates launch, coast and rebound. In-flight swinging comes later.
+- [Next tests](prototype-01.md) — Carving, enemy mass and corrections remain separate passes. Combat and progression stay deferred.
 
-## Open questions and risks
+## Known limits
 
-- **First to test** · Can the player load and release both lines without confusing a normal reel stop or a single detach?
-- Can the player aim at reachable surfaces and read the exit while looking away from travel?
-- Does a side tug make sense after a rebound on a vertical plane?
-
-See [experiments and tuning](experiments.md) for proposed comparisons. The launch preview and tap timing are the main untested risks. Review playtest evidence and cost before expanding scope.
+The chamber is a rectangular volume. Its six faces supply the anchors. The side-wall projection, trigger thresholds, touch layout and launch strength are provisional. Automated input and software rendering do not establish comfort or performance on a physical tablet and controller.
 
 ## Consistency audit
 
-Last full review covered [7280b70](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/commit/7280b706aad097a09bd79d533aed16aeb7105d9e). Checked the brief against the design, test order, controller behavior, scope boundaries, links and dependencies. No conflicts requiring a change. No runtime dependencies.
-
-Count from that commit with `git rev-list --count 7280b70..HEAD`. This status and index commit is the first since the review. Audit again at 20 commits or the next major milestone, whichever comes first. Review affected documents, links and dependencies with each commit.
+The previous full review covered [7280b70](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/commit/7280b706aad097a09bd79d533aed16aeb7105d9e). Count with `git rev-list --count 7280b70..HEAD`. Audit every 20 commits and at major milestones. Review affected documents, links and dependencies with each commit.

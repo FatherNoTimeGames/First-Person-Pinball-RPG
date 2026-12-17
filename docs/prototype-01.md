@@ -1,6 +1,6 @@
 # Prototype 01 · Choose a line
 
-**Provisional · Awaiting scope approval.** [Design direction](design.md) · [Control and tuning experiments](experiments.md)
+**Phase 1 approved and playable.** [Run the test](phase-1.md). Steps 2–4 remain proposed. [Design direction](design.md) · [Control and tuning experiments](experiments.md)
 
 **One question** — Can I call my route before I launch from rest, then deliberately change it with a grapple and carry speed out of the turn?
 
@@ -44,4 +44,4 @@ Once the swing is readable, try LB and RB separately in free flight. Look away f
 
 Record the intended route, actual first hit, and the first moment the outcome became surprising. Repeat after changing one setting. Expand to an interceptor test only after the player can repeat both routes, explain a miss, feel the mass difference and make one deliberate correction. Review results and cost first.
 
-Keep melee, attacks, the moving two-bumper reversal, a separate backward grapple, progression and finished art outside this proposal. The two simple enemy bodies are enough to test the grapple.
+Keep melee, attacks, the moving two-bumper reversal, a separate backward grapple, progression and finished art outside this prototype. The two simple enemy bodies are enough to test the grapple.

@@ -2,17 +2,17 @@
 
 [Prototype 01](prototype-01.md) · [Design direction](design.md)
 
-**Provisional.** These are proposed trials. No control mapping below overrides the agreed trigger behavior. No add-ons or balance values have been selected.
+**Phase 1** implements the first standstill trial. Tuning is provisional. See the [launch guide](phase-1.md) for the controls and test setup. Other trials remain proposals.
 
 ## First decision to test · How does the player let go?
 
 At rest, dropping two cables before they have done any work leaves the player at rest. Separate releasing the brace from ordinary detachment. The same rule must work in open space and at the starting end.
 
-**Try this first with two fixed surfaces.**
+**Confirmed for the first playable test with two fixed surfaces.**
 
 1. Set each line independently. For this trial a held firing press only fires. Let it up and hold again to reel. This leaves time to aim the second shot.
 2. At rest with both lines set, brace automatically. Hold either trigger to reel against the brace and load that side. Release it to stop reeling and keep the line attached. Loading the other side changes the forecast. Show the two loads separately.
-3. With both lines loaded, try tapping both triggers together. Use their combined pull to give one launch impulse and clear both lines together. The laser shows that same result before the taps. With opposing pulls that nearly cancel, show the weak result and allow adjustment. Never substitute camera forward.
+3. With both lines loaded, try tapping both triggers together. Use their combined pull to give one launch impulse and clear both lines together. The laser shows that same result before the taps. A weak pull previews a short glide. If the pulls almost cancel, keep the brace until the player adjusts. Never substitute camera forward.
 4. Outside this loaded state, ordinary taps stay independent. During loading, try a lone tap to drop that line and cancel the brace safely. Check that the other stays attached and a slightly staggered pair of taps does not spoil a launch.
 
 **Why start here?** Both trigger releases still stop reeling. The player can pause to read the laser. The cost is distinguishing a paired tap from two separate actions. Keep any timing allowance local to the braced state so an ordinary swing exit stays responsive.
@@ -24,13 +24,13 @@ At rest, dropping two cables before they have done any work leaves the player at
 
 ## Read the motion
 
-- **Aim on a plane.** First try aiming along the room's vertical cross-section with broad surfaces extending through its depth. Show the exact reachable hit at the reticle. Check looking straight up, back along the room and toward its depth. How to handle an off-plane sightline without aiming at a different surface remains open.
+- **Aim on a plane, provisional.** Phase 1 keeps the visible hit on the surface under the reticle. The pull uses its projection into the vertical plane. An almost perfectly sideways shot with less than 5 cm of planar separation has no useful direction and shows a warning. Check whether side-wall anchors feel predictable.
 - **Forecast.** Try a solid short arc for staying attached and a dashed tangent for letting go of all lines now. With two lines, label this as releasing both. Dropping just one can still leave a curved path. Stop at first contact and try an edge cue when travel leaves the screen. Compare with the travel laser alone.
 - **Side tugs.** A vertical plane gives two perpendicular choices, which may appear above and below. Try a consistent quarter-turn each way from velocity. Predict the side before pressing, then repeat after a rebound and a view turn. Test a nearby clear surface first. Compare a short tug with a longer, softer reach. Watch for a sharp kick at the start of a hold. Try no tug near zero speed before borrowing the last heading.
 
 ## Keep tuning independent
 
-Expose frequently changed values in the Godot Inspector when development is approved. Start with only the groups each checkpoint needs.
+Expose frequent adjustments in the Godot Inspector. Add each group when its checkpoint needs it.
 
 | Responsibility | What to vary independently |
 | --- | --- |

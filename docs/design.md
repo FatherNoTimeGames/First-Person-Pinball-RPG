@@ -16,7 +16,7 @@ Look across the room while drifting past a wall. Catch it a little behind you. F
 
 **Provisional** · A passive fixed cable can bend a glide in zero gravity but supplies no sustained speed gain. Test a tunable push along the existing arc while the line is taut. Compare with the push off. Check for endless acceleration and unwanted wobble.
 
-**Open** · How to brace, load tension and release both lines from rest. No new button is assigned. The wall rebound, amount of stretch and source of extra swing speed need playtesting.
+**Confirmed for Phase 1** · Use the [two-trigger standstill trial](experiments.md) so both hands keep their existing line controls. The same launch must work anywhere. The release timing, wall rebound, amount of stretch and source of extra swing speed need playtesting.
 
 ## Controller and view
 
@@ -29,7 +29,7 @@ Look across the room while drifting past a wall. Catch it a little behind you. F
 | Attached | Hold | Reel this line in |
 | Reeling | Release | Stop reeling and stay attached. Hold again to resume |
 
-Manual look has priority. Keep the horizon steady. Looking, including a quick 180° turn, never redirects momentum. A rebound must leave aim stable. Show a trajectory laser distinct from the aiming reticle, including the launch direction before release.
+The [loaded standstill pair](experiments.md) is the one exception to a single tap per line. Manual look has priority. Keep the horizon steady. Looking, including a quick 180° turn, never redirects momentum. A rebound must leave aim stable. Show a trajectory laser distinct from the aiming reticle, including the launch direction before release.
 
 **Provisional** · Try a short attached arc alongside the immediate exit path. Try a gentle bias toward travel only when the player is neither looking manually nor lining up a shot. Drop the bias if it pulls aim off a surface.
 

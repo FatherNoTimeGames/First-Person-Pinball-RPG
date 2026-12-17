@@ -1,0 +1,323 @@
+extends SceneTree
+## Run from the project root with godot --headless --script res://tests/phase_1.gd
+const LAB := preload("res://room/launch_lab.tscn")
+const DT := 1.0 / 120.0
+var lab
+var failures := 0
+var checks := 0
+var first_hit: Vector2
+var velocity_before_hit: Vector2
+var velocity_after_hit: Vector2
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _check(condition: bool, description: String) -> void:
+	checks += 1
+	if not condition:
+		failures += 1
+		printerr("FAIL  ", description)
+
+
+func _run() -> void:
+	lab = LAB.instantiate()
+	root.add_child(lab)
+	lab.set_physics_process(false)
+	lab.glide.bounced.connect(_record)
+	_controls()
+	_loading()
+	_routes()
+	_inputs()
+	_sweep()
+	print("Phase 1  |  %d checks  |  %d failures" % [checks, failures])
+	await create_timer(0.5).timeout
+	lab.queue_free()
+	await process_frame
+	quit(1 if failures else 0)
+
+
+func _record() -> void:
+	if lab.impacts == 1:
+		first_hit = lab.glide.point
+		velocity_after_hit = lab.glide.velocity
+
+
+func _send(event: InputEvent) -> void:
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
+func _axis(axis: int, amount: float) -> void:
+	var ev := InputEventJoypadMotion.new()
+	ev.axis = axis
+	ev.axis_value = amount
+	_send(ev)
+
+
+func _trigger(index: int, down: bool) -> void:
+	_axis(4 + index, 1.0 if down else 0.0)
+
+
+func _tap(i: int) -> void:
+	_trigger(i, true)
+	_trigger(i, false)
+
+
+func _pair(gap: float = 0.08) -> void:
+	_trigger(0, true)
+	_trigger(1, true)
+	_trigger(0, false)
+	lab.sling.step(gap)
+	_trigger(1, false)
+
+
+func _hold(seconds: float) -> void:
+	for i in 2:
+		_trigger(i, true)
+	lab.sling.step(seconds)
+	for i in 2:
+		_trigger(i, false)
+
+
+func _aim(pitch: float, yaw: float = 0.0) -> void:
+	lab.controls.angles = Vector2(pitch, yaw)
+	lab._place_view()
+
+
+func _set_pair(sign_y: int, first: int = 0) -> void:
+	_aim(30 * sign_y)
+	_tap(first)
+	_aim(-16 * sign_y)
+	_tap(1 - first)
+
+
+func _controls() -> void:
+	_check(lab.glide.at_rest() and not lab.sling.braced(), "standstill start")
+	var start: Vector2 = lab.glide.point
+	_axis(JOY_AXIS_RIGHT_Y, -1)
+	lab._physics_process(0.16)
+	_axis(JOY_AXIS_RIGHT_Y, 0)
+	_check(
+		lab.controls.angles.x > 10.0 and lab.glide.point == start, "stick aim does not move player"
+	)
+	_trigger(1, true)
+	_axis(5, 0.27)
+	_check(lab.sling.lines[1].down and lab.sling.lines[1].attached, "analog threshold hysteresis")
+	_axis(5, 0.05)
+	var original: Vector3 = lab.sling.lines[1].anchor
+	_aim(-32.0)
+	_trigger(0, true)
+	lab._physics_process(1.7)
+	_trigger(0, false)
+	_check(
+		lab.sling.lines[1].anchor == original and lab.sling.braced(), "RT then LT stay independent"
+	)
+	_check(lab.sling.prediction() == Vector2.ZERO, "holding the firing press never loads")
+	_tap(1)
+	_check(
+		lab.sling.lines[0].attached and not lab.sling.lines[1].attached, "unloaded single detach"
+	)
+	_aim(0, 90)
+	_tap(1)
+	_check(not lab.sling.lines[1].attached, "pure depth hit has no planar direction")
+	_aim(25, 70)
+	_tap(1)
+	_check(
+		is_equal_approx(absf(lab.sling.lines[1].anchor.x), 11.0), "side wall hit is under reticle"
+	)
+	_aim(0, -180)
+	_check(absf(lab.aim_point().z) < 0.001, "look back at near wall")
+
+
+func _loading() -> void:
+	lab.reset_room()
+	_set_pair(1)
+	_trigger(0, true)
+	lab._physics_process(0.54)
+	_trigger(0, false)
+	var load_l: float = lab.sling.lines[0].tension
+	lab._physics_process(2.0)
+	_check(
+		load_l > 0.1 and lab.sling.lines[0].tension == load_l and lab.sling.lines[1].tension == 0.0,
+		"one-sided hold, release and retain"
+	)
+	_check(lab.glide.at_rest() and lab.glide.point == lab.start, "brace stays fixed")
+	_hold(0.60)
+	_check(lab.sling.lines[0].tension > load_l and lab.sling.ready_pair(), "hold again resumes")
+	var v: Vector2 = lab.sling.prediction()
+	_trigger(1, true)
+	lab._physics_process(0.8)
+	_trigger(1, false)
+	_check(lab.sling.prediction().y < v.y, "unequal tightening changes launch")
+	_tap(0)
+	lab._physics_process(lab.sling.pair_window + 0.01)
+	_check(
+		not lab.sling.lines[0].attached and lab.sling.lines[1].attached and lab.glide.at_rest(),
+		"lone tap cancels safely"
+	)
+	lab.reset_room()
+	_aim(0)
+	_tap(0)
+	_aim(0, -180)
+	_tap(1)
+	_hold(2)
+	_pair()
+	_check(lab.glide.at_rest() and lab.sling.braced(), "opposite inputs do not invent a launch")
+	_tap(1)
+	lab.controls._clear()
+	lab._physics_process(0.5)
+	_check(lab.sling.braced(), "focus loss cancels pending action")
+
+
+func _routes() -> void:
+	for side in [1, -1]:
+		for first in 2:
+			lab.reset_room()
+			_set_pair(side, first)
+			_hold(1.5)
+			var v: Vector2 = lab.sling.prediction()
+			var expected: Vector2 = lab.glide.forecast(v)
+			_aim(7, 125)
+			_pair(0.12)
+			_check(
+				(
+					lab.glide.velocity.is_equal_approx(v)
+					and not lab.sling.lines[0].attached
+					and not lab.sling.lines[1].attached
+				),
+				"paired tap releases both on forecast"
+			)
+			var before: Basis = lab.view.basis
+			first_hit = Vector2.INF
+			for t in 900:
+				velocity_before_hit = lab.glide.velocity
+				lab._physics_process(DT)
+				if lab.impacts > 0:
+					break
+			_check(
+				(
+					first_hit.distance_to(expected) < 0.001
+					and expected.y * side > 2.6
+					and expected.y * side < 6.2
+					and expected.x > 35
+				),
+				"contact matches called band and preview"
+			)
+			_check(
+				(
+					lab.view.basis.is_equal_approx(before)
+					and velocity_before_hit.x > 0
+					and velocity_after_hit.x < 0
+				),
+				"rebound leaves aim alone"
+			)
+			var speed: Vector2 = lab.glide.velocity
+			_aim(-5, 0)
+			_check(lab.glide.velocity == speed, "manual look does not redirect")
+			for t in 900:
+				lab._physics_process(DT)
+				if lab.glide.at_rest():
+					break
+			var rest: Vector2 = lab.glide.point
+			_check(
+				lab.glide.at_rest() and rest.x > 4 and rest.x < 32 and absf(rest.y) < 8.5,
+				"drag stops in open space"
+			)
+			_aim(-side * 15, 175)
+			_tap(1)
+			_aim(-side * 28, 160)
+			_tap(0)
+			_hold(1.5)
+			_pair()
+			_check(
+				lab.glide.velocity.x < -10.0 and lab.glide.point == rest,
+				"same slingshot relaunches from new position"
+			)
+			print("Route ", side, "  first trigger ", first, "  hit ", first_hit, "  rest ", rest)
+	lab.reset_room()
+	_set_pair(1)
+	_hold(0.57)
+	var short: Vector2 = lab.glide.forecast(lab.sling.prediction())
+	_pair()
+	lab._physics_process(5.0)
+	_check(
+		lab.impacts == 0 and lab.glide.at_rest() and lab.glide.point.distance_to(short) < 0.001,
+		"short launch predicts actual stop"
+	)
+
+
+func _inputs() -> void:
+	lab.reset_room()
+	for i in 2:
+		_aim(-20.0 if i else 25.0)
+		for pressed in [true, false]:
+			var m := InputEventMouseButton.new()
+			m.button_index = MOUSE_BUTTON_RIGHT if i else MOUSE_BUTTON_LEFT
+			m.pressed = pressed
+			_send(m)
+	_check(lab.sling.braced(), "mouse latches both")
+	for pressed in [true, false]:
+		var k := InputEventKey.new()
+		k.physical_keycode = KEY_R
+		k.pressed = pressed
+		_send(k)
+	_check(not lab.sling.braced() and lab.glide.point == lab.start, "keyboard reset")
+	var viewport := root.get_visible_rect().size
+	for gesture in 3:
+		for pressed in [true, false]:
+			for i in 2:
+				_aim(-15 if i else 30)
+				var touch := InputEventScreenTouch.new()
+				touch.index = i
+				touch.pressed = pressed
+				touch.position = Vector2(100 if not i else viewport.x - 100, viewport.y - 55)
+				lab.controls._input(touch)
+			if pressed and gesture == 1:
+				lab._physics_process(1.5)
+	_check(not lab.glide.at_rest(), "multi-touch latch, load and launch")
+	for pressed in [true, false]:
+		var b := InputEventJoypadButton.new()
+		b.button_index = JOY_BUTTON_Y
+		b.pressed = pressed
+		_send(b)
+	_check(lab.glide.at_rest() and lab.glide.point == lab.start, "controller reset")
+
+
+func _sweep() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 410
+	var glide = lab.glide
+	for i in 150:
+		lab.reset_room()
+		glide.point = Vector2(rng.randf_range(0.46, 35.54), rng.randf_range(-8.54, 8.54))
+		glide.velocity = (
+			Vector2.RIGHT.rotated(rng.randf_range(-PI, PI)) * rng.randf_range(0.4, 38.0)
+		)
+		var target: Vector2 = glide.forecast(glide.velocity)
+		var initial: Vector2 = glide.point
+		var v: Vector2 = glide.velocity
+		first_hit = Vector2.INF
+		glide.step(10.0)
+		var finished: Vector2 = glide.point
+		var test_end: Vector2 = first_hit if first_hit.is_finite() else finished
+		_check(test_end.distance_to(target) < 0.002, "random first hit or stop %d" % i)
+		glide.point = initial
+		glide.velocity = v
+		for frame in 700:
+			glide.step(1.0 / 60.0)
+			if glide.at_rest():
+				break
+		_check(
+			finished.distance_to(glide.point) < 0.005 and glide.at_rest(),
+			"tick-independent stop %d" % i
+		)
+	lab.reset_room()
+	glide.point = glide.bounds.end
+	glide.velocity = Vector2(12, 12)
+	glide.step(0.01)
+	_check(
+		glide.velocity.x < 0 and glide.velocity.y < 0 and lab.impacts == 1,
+		"corner reflects both axes once"
+	)
