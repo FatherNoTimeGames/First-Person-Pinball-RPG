@@ -18,4 +18,6 @@ The chamber is a rectangular volume. Its six faces supply the anchors. The side-
 
 ## Consistency audit
 
-The previous full review covered [7280b70](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/commit/7280b706aad097a09bd79d533aed16aeb7105d9e). Count with `git rev-list --count 7280b70..HEAD`. Audit every 20 commits and at major milestones. Review affected documents, links and dependencies with each commit.
+Last full review covered [e333ec9](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/commit/e333ec9286a85e81f038672cb870e5280c530778) at the Phase 1 handoff. Checked the design, playable sequence, controls, linked documents, scene dependencies and clean import against the committed tree. All 346 automated checks passed. Reviewed the rendered room and HUD at 16 by 9 and 16 by 10. No physical device test yet.
+
+Count with `git rev-list --count e333ec9..HEAD`. This record is the first commit since that review. Audit again at 20 commits or the next major milestone, whichever comes first. Review affected documents, links and dependencies with each commit.
