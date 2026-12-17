@@ -1,0 +1,51 @@
+# Experiments and tuning
+
+[Prototype 01](prototype-01.md) · [Design direction](design.md)
+
+**Provisional.** These are proposed trials. No control mapping below overrides the agreed trigger behavior. No add-ons or balance values have been selected.
+
+## First decision to test · How does the player let go?
+
+At rest, dropping two cables before they have done any work leaves the player at rest. Separate releasing the brace from ordinary detachment. The same rule must work in open space and at the starting end.
+
+**Try this first with two fixed surfaces.**
+
+1. Set each line independently. For this trial a held firing press only fires. Let it up and hold again to reel. This leaves time to aim the second shot.
+2. At rest with both lines set, brace automatically. Hold either trigger to reel against the brace and load that side. Release it to stop reeling and keep the line attached. Loading the other side changes the forecast. Show the two loads separately.
+3. With both lines loaded, try tapping both triggers together. Use their combined pull to give one launch impulse and clear both lines together. The laser shows that same result before the taps. With opposing pulls that nearly cancel, show the weak result and allow adjustment. Never substitute camera forward.
+4. Outside this loaded state, ordinary taps stay independent. During loading, try a lone tap to drop that line and cancel the brace safely. Check that the other stays attached and a slightly staggered pair of taps does not spoil a launch.
+
+**Why start here?** Both trigger releases still stop reeling. The player can pause to read the laser. The cost is distinguishing a paired tap from two separate actions. Keep any timing allowance local to the braced state so an ordinary swing exit stays responsive.
+
+**Alternatives if it fails**
+
+- If paired taps are awkward, try releasing both triggers after a deliberate two-line hold. This is one continuous gesture but risks launching when the player meant to stop reeling. Test asymmetric loading and partial release before adopting it.
+- If an instant launch feels disconnected from the cables, release the brace first. Let the stretched lines accelerate the player, then shed both together. The catch becomes visible, but unequal lines can curve the launch and make the forecast harder to match. Keep the input unchanged for this comparison.
+
+## Read the motion
+
+- **Aim on a plane.** First try aiming along the room's vertical cross-section with broad surfaces extending through its depth. Show the exact reachable hit at the reticle. Check looking straight up, back along the room and toward its depth. How to handle an off-plane sightline without aiming at a different surface remains open.
+- **Forecast.** Try a solid short arc for staying attached and a dashed tangent for letting go of all lines now. With two lines, label this as releasing both. Dropping just one can still leave a curved path. Stop at first contact and try an edge cue when travel leaves the screen. Compare with the travel laser alone.
+- **Side tugs.** A vertical plane gives two perpendicular choices, which may appear above and below. Try a consistent quarter-turn each way from velocity. Predict the side before pressing, then repeat after a rebound and a view turn. Test a nearby clear surface first. Compare a short tug with a longer, softer reach. Watch for a sharp kick at the start of a hold. Try no tug near zero speed before borrowing the last heading.
+
+## Keep tuning independent
+
+Expose frequently changed values in the Godot Inspector when development is approved. Start with only the groups each checkpoint needs.
+
+| Responsibility | What to vary independently |
+| --- | --- |
+| Controller | Tap window, hold threshold, trigger dead zone, turn duration and side selection. Both triggers use identical rules with separate state. |
+| Motion and contact | Drag, rest threshold, player mass and rebound retention. Looking cannot write velocity. |
+| Cable and launch | Reach, reel rate, stretch and damping, loaded stretch, launch strength and push along the arc. Test the push off and cap its contribution as speed rises. |
+| Camera and cues | Look response, optional follow strength, preview length and exit cue. Forecast from the same motion rules as play. |
+| Enemy body and behavior | Change mass on the same body. Later vary prediction, warning and recovery without editing the grapple. |
+| Combat, later | Keep hit response and interrupt timing separate from movement and harmless collisions. Build no combat system for this test. |
+
+For comparisons, briefly display speed at catch and just before and after detachment. Keep approach, anchor and release landmark fixed when changing one setting. Use the difference between catch and exit to judge acceleration, and the difference across detachment to catch a hidden boost or speed loss.
+
+## Reference checks
+
+- [Pinball Panic](https://akuparajams.itch.io/pinball-panic) puts a first-person grapple in a score arena. The useful test here is whether a player can repeat a chosen exit with no bumper reward.
+- A [developer's grapple notes](https://coolasjake.github.io/projects/grappling-hooks.html) describe bounce during retraction. Check that the line settles after reeling stops before increasing launch stretch.
+- One [A Story About My Uncle player review](https://steamcommunity.com/app/278360/negativereviews/?browsefilter=toprated) describes difficulty judging reach. Ask the player to call a near miss before firing.
+- [Frogbeerr's Godot demo](https://github.com/Frogbeerr/godot-rigidbody2d-grappling-hook-demo) uses a single grappling hook with automatic pulling and a separate stop input. Its GPL-3.0 code is a reference only. It does not establish compatibility with the independent triggers and two-body pulls here. No dependency added.
