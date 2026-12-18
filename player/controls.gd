@@ -16,9 +16,12 @@ const GRAPPLE := &"grapple_right"
 @export var cut_key: Key = KEY_B
 var device := Device.PAD
 var angles := Vector2.ZERO
-var held := false
 var fingers := {}
 var desktop := not OS.has_feature("mobile") and DisplayServer.get_name() != "headless"
+# Record even ignored presses. A held second trigger cannot steal a release
+# or become a fresh press when its analog value changes.
+var _pressed := {}
+var _owner := &""
 
 
 func _ready() -> void:
@@ -42,7 +45,8 @@ func _notification(what: int) -> void:
 
 
 func _clear() -> void:
-	held = false
+	_pressed.clear()
+	_owner = &""
 	fingers.clear()
 	interrupted.emit()
 
@@ -59,10 +63,19 @@ func step(delta: float) -> void:
 	_look(stick * (0.35 + 0.65 * stick.length()) * degrees_per_second * delta)
 
 
-func _edge(down: bool) -> void:
-	if held != down:
-		held = down
-		trigger.emit(down)
+func _edge(down: bool, source: StringName = &"touch") -> void:
+	if down == _pressed.has(source):
+		return
+	if down:
+		_pressed[source] = true
+		if _owner == &"":
+			_owner = source
+			trigger.emit(true)
+	else:
+		_pressed.erase(source)
+		if _owner == source:
+			_owner = &""
+			trigger.emit(false)
 
 
 func _input(event: InputEvent) -> void:
@@ -97,10 +110,11 @@ func _input(event: InputEvent) -> void:
 		if event is InputEventKey and cut_key in [event.physical_keycode, event.keycode]:
 			retract_requested.emit()
 			return
-	if event.is_action(GRAPPLE):
-		if event is InputEventJoypadMotion:
-			# Hysteresis avoids refiring when RT hovers around its threshold.
+	# Mirror the existing trigger action without overwriting a local project.godot.
+	if event is InputEventJoypadMotion:
+		if event.axis == JOY_AXIS_TRIGGER_LEFT or event.is_action(GRAPPLE):
+			var source := StringName("joy_%d_%d" % [event.device, event.axis])
 			var limit := InputMap.action_get_deadzone(GRAPPLE)
-			_edge(event.axis_value > (limit * 0.55 if held else limit))
-		elif not event.is_echo():
-			_edge(event.is_pressed())
+			_edge(event.axis_value > (limit * 0.55 if _pressed.has(source) else limit), source)
+	elif event.is_action(GRAPPLE) and not event.is_echo():
+		_edge(event.is_pressed(), &"mouse" if event is InputEventMouseButton else &"key")

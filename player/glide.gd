@@ -6,11 +6,15 @@ signal bounced
 const BumperField = preload("res://room/bumper_field.gd")
 
 ## Peak coasting deceleration in m/s². Applies at and above Peak Speed.
-@export_range(0.5, 16.0, 0.1) var drag: float = 3.2
+@export_range(0.5, 16.0, 0.1) var drag: float = 3.0
 ## Fraction of peak drag removed as the glide slows. Zero gives constant drag.
 @export_range(0.0, 0.8, 0.01) var drag_taper: float = 0.20
 @export_range(4.0, 60.0, 1.0) var peak_speed: float = 24.0
-@export_range(0.1, 1.0, 0.01) var rebound_retention: float = 0.85
+@export_range(0.1, 1.0, 0.01) var rebound_retention: float = 0.90
+## Multiplier on incoming speed for red bumpers only.
+@export_range(1.0, 2.0, 0.05) var bumper_rebound := 1.5
+## Each powered bumper must retract before it can fire again. Other contacts still rebound.
+@export_range(0.02, 0.5, 0.01) var bumper_reset_seconds := 0.20
 @export_range(0.2, 1.0, 0.05) var body_radius: float = 0.45
 @export_range(0.01, 0.5) var stop_speed: float = 0.06
 
@@ -18,18 +22,23 @@ var point := Vector2.ZERO
 var velocity := Vector2.ZERO
 var bounds: Rect2
 var field: BumperField
+var _clock := 0.0
+var _ready_at := {}
 
 
 func reset(length: float, width: float, start: Vector2, bumpers: BumperField = null) -> void:
 	bounds = Rect2(0.0, -width * 0.5, length, width).grow(-body_radius)
 	point = start.clamp(bounds.position, bounds.end)
 	field = bumpers
+	_clock = 0.0
+	_ready_at.clear()
 	if field:
 		# A custom start may land inside a newly positioned bumper.
-		for center in field.centers:
-			if point.distance_to(center) < field.radius + body_radius:
+		for i in field.centers.size():
+			var center := field.centers[i]
+			if point.distance_to(center) < field.radii[i] + body_radius:
 				var away := (point - center).normalized() if point != center else Vector2.LEFT
-				point = center + away * (field.radius + body_radius)
+				point = center + away * (field.radii[i] + body_radius)
 	velocity = Vector2.ZERO
 
 
@@ -73,8 +82,9 @@ func _distance(speed: float, end: float) -> float:
 	return fast + (mid - end - base * seconds) / slope
 
 
-## Return distance and outward normal. A double wall hit reverses both components.
-func _contact(at: Vector2, direction: Vector2, limit: float) -> Vector3:
+## Return distance, normal and cylinder index (-1 for walls).
+## A double wall hit reverses both components.
+func _contact(at: Vector2, direction: Vector2, limit: float) -> Vector4:
 	var walls := _wall_distances(direction, at)
 	var distance := minf(walls.x, walls.y)
 	if field:
@@ -82,14 +92,14 @@ func _contact(at: Vector2, direction: Vector2, limit: float) -> Vector3:
 		if bumper.x < distance:
 			return bumper
 	if absf(walls.x - walls.y) < 0.00001:
-		return Vector3(distance, -direction.x, -direction.y)
-	return Vector3(distance, 1, 0) if walls.x < walls.y else Vector3(distance, 0, 1)
+		return Vector4(distance, -direction.x, -direction.y, -1)
+	return Vector4(distance, 1, 0, -1) if walls.x < walls.y else Vector4(distance, 0, 1, -1)
 
 
 func at_bumper(at: Vector2) -> bool:
 	if field:
-		for center in field.centers:
-			if at.distance_to(center) <= field.radius + body_radius + 0.001:
+		for i in field.centers.size():
+			if at.distance_to(field.centers[i]) <= field.radii[i] + body_radius + 0.001:
 				return true
 	return false
 
@@ -107,9 +117,42 @@ func forecast_from(at: Vector2, v: Vector2) -> Vector2:
 	return at + direction * minf(runout, hit.x)
 
 
+func copy_prediction_state(source) -> void:
+	point = source.point
+	velocity = source.velocity
+	bounds = source.bounds
+	field = source.field
+	body_radius = source.body_radius
+	drag = source.drag
+	drag_taper = source.drag_taper
+	peak_speed = source.peak_speed
+	stop_speed = source.stop_speed
+	rebound_retention = source.rebound_retention
+	bumper_rebound = source.bumper_rebound
+	bumper_reset_seconds = source.bumper_reset_seconds
+	_clock = source._clock
+	_ready_at = source._ready_at.duplicate()
+
+
+func advance_clock(delta: float) -> void:
+	_clock += delta
+
+
+func _rebound(index: int, time: float) -> float:
+	if index < 0 or field.kinds[index] != BumperField.Kind.BUMPER:
+		return rebound_retention
+	var charged: bool = time >= _ready_at.get(index, 0.0)
+	_ready_at[index] = time + bumper_reset_seconds
+	return bumper_rebound if charged else rebound_retention
+
+
 func step(delta: float) -> void:
+	advance_clock(delta)
 	var remaining := delta
-	while remaining > 0.0000001 and not at_rest():
+	# Repeated powered impacts can converge on a zero-time loop. Bound solver work
+	# in a pathological tick without clamping the outgoing velocity.
+	var contacts := 0
+	while remaining > 0.0000001 and not at_rest() and contacts < 32:
 		var speed := velocity.length()
 		if speed <= stop_speed:
 			velocity = Vector2.ZERO
@@ -132,6 +175,8 @@ func step(delta: float) -> void:
 			else:
 				hi = t
 		var normal := Vector2(hit.y, hit.z)
-		velocity = direction.bounce(normal) * _speed_after(speed, hi) * rebound_retention
+		var factor := _rebound(int(hit.w), _clock - remaining + hi)
+		velocity = direction.bounce(normal) * _speed_after(speed, hi) * factor
+		contacts += 1
 		remaining -= hi
 		bounced.emit()

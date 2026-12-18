@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded;
 
 // A stationary rubber skirt, enamel shell and concentric crown on one cylinder.
+uniform int kind = 0;
 uniform float height = 3.2;
 uniform float body_radius = 2.5;
 varying vec3 local_normal;
@@ -38,6 +39,19 @@ void fragment() {
 		c *= shade * (0.55 + 0.45 * smoothstep(0.0, 0.21, y));
 		c += white * 0.28 * band(y, 0.84, 0.018);
 		c += enamel * 0.66 * band(y, 0.105, 0.018);
+		if (kind != 0) {
+			// Repeated metal collars stay the same height on both full-height supports.
+			vec3 accent = kind == 1 ? vec3(0.22, 0.86, 0.94) : vec3(1.0, 0.68, 0.20);
+			float elevation = y * height;
+			float panel = fract(UV.x * (kind == 1 ? 16.0 : 8.0));
+			float ring = abs(mod(elevation - 1.65 + 2.25, 4.5) - 2.25);
+			c = mix(vec3(0.25, 0.33, 0.4), vec3(0.49, 0.55, 0.60), panel);
+			c = mix(c, rubber, band(panel, 0.5, 0.055));
+			c = mix(c, rubber, band(ring, 0.0, 0.69));
+			c = mix(c, accent, band(ring, 0.0, 0.32) + band(ring, 0.53, 0.045));
+			c *= shade * (0.55 + 0.45 * smoothstep(0.0, 0.7, elevation));
+			c += accent * 0.42 * band(ring, 0.0, 0.055);
+		}
 	}
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(max(c, vec3(0.0)), vec3(2.2));
 }

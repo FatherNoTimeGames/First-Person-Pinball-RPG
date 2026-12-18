@@ -31,7 +31,9 @@ func _record() -> void:
 func _run() -> void:
 	var entry: String = ProjectSettings.get_setting("application/run/main_scene")
 	_check(entry == LAB.resource_path, "Play Project opens the single-grapple room")
-	_check(not InputMap.has_action("grapple_left"), "unused left grapple removed")
+	_check(
+		InputMap.has_action("grapple_right"), "primary action supplies the shared trigger threshold"
+	)
 	lab = load(entry).instantiate()
 	root.add_child(lab)
 	lab.set_physics_process(false)
@@ -44,6 +46,12 @@ func _run() -> void:
 	_pulls()
 	_dash()
 	_alternatives()
+	_trigger_sharing()
+	_straight_launch()
+	_arena()
+	_aim_assist()
+	_wrap_sizes()
+	_momentum()
 	print("One grapple  |  %d checks  |  %d failures" % [checks, failures])
 	await create_timer(0.6).timeout
 	lab.queue_free()
@@ -124,7 +132,8 @@ func _launch() -> void:
 	_check(lab.aim_point().is_finite(), "bumper reachable")
 	_axis(JOY_AXIS_TRIGGER_LEFT, 1)
 	_axis(JOY_AXIS_TRIGGER_LEFT, 0)
-	_check(rig.line == null, "LT cannot fire")
+	_check(rig.swinging(), "LT tap holds the same single anchor")
+	_tap(JOY_BUTTON_B)
 	_rt(true)
 	_advance(99)
 	_check(rig.charging() and rig.line.tension > 0.5, "resistance slows the second half")
@@ -146,7 +155,7 @@ func _launch() -> void:
 	var neutral := 0.0
 	for lean in [0.0, -1.0, 1.0, 0.6]:
 		_charge(lean)
-		var preview: Dictionary = rig.preview(lab.controls.lean)
+		var preview: Dictionary = rig.preview()
 		var endpoint: Vector2 = preview.points[-1]
 		var length: float = rig.line.route.length
 		_check(g.at_rest() and rig.charging(), "preview is private")
@@ -170,34 +179,34 @@ func _launch() -> void:
 		_check(actual.distance_to(endpoint) < 0.05, "first collision or stop matches guide")
 		_check(is_equal_approx(lab.view.position.y, lab.eye_height), "horizontal floor")
 	_charge(0, 60)
-	_check(rig.preview(0).speed < neutral, "partial charge reduces speed")
+	_check(rig.preview().speed < neutral, "partial charge reduces speed")
 	_rt(false)
 	_advance(15)
 	_axis(JOY_AXIS_LEFT_X, -1)
 	_finish_pull()
-	_check(straight.angle_to(g.velocity) < -0.06, "steering after release still works")
+	_check(absf(straight.angle_to(g.velocity)) < 0.001, "heading stays fixed after release")
 	_tap(JOY_BUTTON_Y)
 	_check(g.point == START and g.at_rest() and rig.line == null, "Y resets room")
 	_start(Vector2(70, 0))
 	lab.controls.angles.x = -8
 	_rt(true)
 	_advance(200)
-	var near: float = rig.preview(0).speed
+	var near: float = rig.preview().speed
 	_check(is_zero_approx(rig.line.anchor.y), "floor anchor")
 	_tap(JOY_BUTTON_B)
 	_rt(false)
 	lab.controls.angles.x = -3
 	_rt(true)
 	_advance(200)
-	_check(rig.preview(0).speed > near, "longer floor cable at equal charge")
+	_check(rig.preview().speed > near, "longer floor cable at equal charge")
 	_rt(false)
 	_finish_pull()
 	_check(g.velocity.x > 0, "relaunch away from spawn")
 
 
 func _reel() -> void:
-	_start(Vector2(10, 0), Vector2(0, 20))
-	_aim(Vector2(10, 42))
+	_start(Vector2(10, 36), Vector2(0, 20))
+	_aim(Vector2(10, 78))
 	_rt(true)
 	var anchor: Vector3 = rig.line.anchor
 	_check(rig.swinging() and rig.line.reeling, "first press reels without another trigger edge")
@@ -223,10 +232,10 @@ func _reel() -> void:
 	var velocity: Vector2 = g.velocity
 	_tap(JOY_BUTTON_B)
 	_check(rig.line == null and g.velocity == velocity, "manual cut preserves momentum")
-	_start(Vector2(10, 0), Vector2(18, 0))
-	_aim(Vector2(10, 42))
+	_start(Vector2(10, 36), Vector2(18, 0))
+	_aim(Vector2(10, 78))
 	_rt(true)
-	var arc: PackedVector2Array = rig.preview(0).points
+	var arc: PackedVector2Array = rig.preview().points
 	_advance(4)
 	_check(g.point.distance_to(arc[1]) < 0.001, "moving preview includes reel")
 	_rt(false)
@@ -234,8 +243,8 @@ func _reel() -> void:
 	_check(g.velocity.y > 0 and rig.swinging(), "carve survives trigger release")
 	lab.controls._clear()
 	_check(rig.swinging() and not rig.line.reeling, "interruption stops winch without cutting")
-	_start(Vector2(10, 0), Vector2(0.07, 0))
-	_aim(Vector2(10, 42))
+	_start(Vector2(10, 36), Vector2(0.07, 0))
+	_aim(Vector2(10, 78))
 	_rt(true)
 	_rt(false)
 	_advance(150)
@@ -252,7 +261,7 @@ func _range() -> void:
 	_rt(false)
 	g.point = Vector2(34, 13)
 	rig.line.rest = 34.1
-	var arc: PackedVector2Array = rig.preview(0).points
+	var arc: PackedVector2Array = rig.preview().points
 	_check(rig.line.route.bends.is_empty(), "forecast does not mutate bends")
 	_advance(4)
 	_check(not rig.line.route.bends.is_empty(), "live route wraps")
@@ -329,7 +338,7 @@ func _dash() -> void:
 	_advance(25)
 	_check(absf(g.point.y) < 0.001, "center rearms opposite dash")
 	_axis(JOY_AXIS_LEFT_X, 0)
-	_start(Vector2(10, 41), Vector2(12, 0))
+	_start(Vector2(10, 77), Vector2(12, 0))
 	_axis(JOY_AXIS_LEFT_X, 1)
 	_advance(30)
 	_check(g.point.y <= g.bounds.end.y and g.velocity.y == 0, "wall clips dash")
@@ -398,3 +407,238 @@ func _alternatives() -> void:
 		event.pressed = down
 		root.push_input(event, true)
 	_check(rig.line == null, "touch cuts the line")
+
+
+func _trigger_sharing() -> void:
+	for owner in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]:
+		var other := (
+			JOY_AXIS_TRIGGER_RIGHT if owner == JOY_AXIS_TRIGGER_LEFT else JOY_AXIS_TRIGGER_LEFT
+		)
+		_start()
+		_aim(TARGET)
+		_axis(owner, 1)
+		_advance(40)
+		var anchor: Vector3 = rig.line.anchor
+		_aim(Vector2(24, -13))
+		_axis(other, 1)
+		_axis(other, 0)
+		_check(
+			rig.charging() and rig.line.anchor == anchor, "other release cannot fire or retarget"
+		)
+		_axis(other, 1)
+		_axis(owner, 0)
+		_check(rig.launching(), "first trigger's release commits")
+		_finish_pull()
+		_axis(other, 0.94)
+		_check(rig.line == null, "held second trigger never takes over")
+		_axis(other, 0)
+		_aim(TARGET)
+		_axis(other, 1)
+		_check(rig.swinging() and rig.line.reeling, "either trigger grapples while moving")
+		anchor = rig.line.anchor
+		_axis(owner, 1)
+		_axis(other, 0)
+		_axis(owner, 0.75)
+		_check(not rig.line.reeling, "other trigger cannot keep winch running")
+		_axis(owner, 0)
+		_axis(owner, 1)
+		_check(rig.line.reeling and rig.line.anchor == anchor, "fresh squeeze resumes same line")
+		_axis(owner, 0)
+
+
+func _straight_launch() -> void:
+	_charge(0.0)
+	var axis := START.direction_to(TARGET)
+	_axis(JOY_AXIS_LEFT_X, 1)
+	_advance(1)
+	_check(rig.line.offset_degrees > 0 and rig.line.offset_degrees < 0.1, "smooth angular start")
+	_advance(45)
+	var offset: float = rig.line.offset_degrees
+	_axis(JOY_AXIS_LEFT_X, 0)
+	_advance(90)
+	_check(
+		offset > 5 and is_equal_approx(offset, rig.line.offset_degrees), "center holds chosen angle"
+	)
+	_aim(Vector2(24, -13))
+	var heading := axis.rotated(deg_to_rad(offset))
+	var predicted: PackedVector2Array = rig.preview().points
+	var error := 0.0
+	for point in predicted:
+		error = maxf(error, absf(heading.cross(point - START)))
+	_check(error < 0.002, "entire forecast is straight even looking away")
+	_rt(false)
+	_axis(JOY_AXIS_LEFT_X, -1)
+	for frame in 100:
+		if not rig.launching():
+			break
+		_advance(1)
+		error = maxf(error, absf(heading.cross(g.point - START)))
+	_check(
+		error < 0.002 and absf(heading.angle_to(g.velocity)) < 0.0001,
+		"no return to the cable bearing"
+	)
+	_axis(JOY_AXIS_LEFT_X, 0)
+	_charge(-1.0)
+	_check(is_equal_approx(rig.line.offset_degrees, -rig.steering_limit), "adjustment has a limit")
+	_axis(JOY_AXIS_LEFT_X, 0.6)
+	_advance(24)
+	_check(rig.line.offset_degrees > -rig.steering_limit, "countersteer adjusts held direction")
+	_tap(JOY_BUTTON_B)
+	_rt(false)
+	_charge(0)
+	_check(rig.line.offset_degrees == 0, "new anchor starts straight")
+	_rt(false)
+
+
+func _arena() -> void:
+	_start()
+	var field = g.field
+	var size: Vector3 = lab.chamber.dimensions
+	_check(size.x == size.z and size.z == 156, "square arena")
+	_check(field.centers.size() == 14, "all obstacle pairs fit")
+	var counts := [0, 0, 0]
+	for i in field.centers.size():
+		var kind: int = field.kinds[i]
+		counts[kind] += 1
+		var center: Vector2 = field.centers[i]
+		var radius: float = field.radii[i]
+		_check(absf(radius - (2.5 / 3.0 if kind == 2 else 2.5)) < 0.001, "contact radius")
+		_check(absf(field.heights[i] - (3.2 if kind == 0 else 18.0)) < 0.001, "contact height")
+		_start(center - Vector2(6, 0), Vector2(20, 0))
+		_aim(center)
+		var hit: Vector3 = lab.aim_point()
+		_check(absf(hit.distance_to(lab.view.position) - (6 - radius)) < 0.001, "aim uses real rim")
+		var predicted: Vector2 = g.forecast(g.velocity)
+		_check(
+			absf(predicted.distance_to(center) - (radius + g.body_radius)) < 0.001,
+			"body sweep radius"
+		)
+		_advance(42)
+		_check(first.distance_to(predicted) < 0.002, "first impact matches guide")
+		var speed := 28.2 if kind == 0 else 17.0
+		_check(absf(g.velocity.length() - speed) < 0.7 and g.velocity.x < 0, "only red boosts")
+		var high := Vector3(lab.view.position.x, 8.0, -center.x + 6)
+		var overhead: Vector3 = lab.chamber.hit(high, Vector3.FORWARD)
+		_check((overhead.distance_to(high) < 6.0) == (kind != 0), "tall supports block high aim")
+	_check(counts == [6, 4, 4], "bumper, pillar and pole distribution")
+	_start(Vector2(1.45, 0), Vector2(-20, 0))
+	_advance(8)
+	_check(absf(g.velocity.x - 17.82) < 0.03, "ordinary wall retains 90 percent")
+	_start(Vector2(20, 13))
+	var top: Vector3 = lab.chamber.hit(Vector3(13, 8, -20), Vector3(0, -4.8, -4).normalized())
+	_check(absf(top.y - 3.2) < 0.001, "exposed red cap")
+
+
+func _aim_assist() -> void:
+	_start()
+	_aim(TARGET)
+	var eye: Vector3 = lab.view.position
+	var direct: Vector3 = lab.chamber.hit(eye, -lab.view.basis.z)
+	_check(lab.aim_point().distance_to(direct) < 0.0001, "direct hit stays exact")
+	lab.controls.angles.y = -24.6
+	lab._place_view()
+	var before: Vector2 = lab.controls.angles
+	var corrected: Vector3 = lab.aim_point()
+	_check(corrected.is_finite() and corrected.distance_to(eye) < 25, "narrow rim assist")
+	_rt(true)
+	_check(
+		rig.line.anchor == corrected and lab.controls.angles == before,
+		"HUD and shot agree without camera pull"
+	)
+	_tap(JOY_BUTTON_B)
+	_rt(false)
+	rig.max_anchor_distance = 20
+	_check(not lab.aim_point().is_finite(), "assist respects cable reach")
+	rig.max_anchor_distance = 56
+	lab.controls.angles.y = -16
+	lab._place_view()
+	_check(not lab.aim_point().is_finite(), "outside reticle cone stays a miss")
+	lab.controls.angles = Vector2(-32, 0)
+	lab._place_view()
+	_check(absf(lab.aim_point().y) < 0.001, "unassisted floor fallback")
+	_start(Vector2(18.5, 0), Vector2(10, 0))
+	_aim(Vector2(0, 0))
+	_button(JOY_BUTTON_RIGHT_SHOULDER)
+	_advance(18)
+	_check(
+		rig.side_active() and rig.line.anchor.y > 0.1 and rig.line.anchor.x < 14,
+		"wide side assist off camera"
+	)
+	_button(JOY_BUTTON_RIGHT_SHOULDER, false)
+	_start(Vector2(18.5, 0), Vector2(10, 0))
+	lab.corrections.side_assist_degrees = lab.aim_assist_degrees
+	_button(JOY_BUTTON_RIGHT_SHOULDER)
+	_advance(18)
+	_check(absf(rig.line.anchor.y) < 0.001, "tight window would miss the side target")
+	_button(JOY_BUTTON_RIGHT_SHOULDER, false)
+	lab.corrections.side_assist_degrees = 12.0
+
+
+func _wrap_sizes() -> void:
+	const Field = preload("res://room/bumper_field.gd")
+	const Route = preload("res://player/cable_route.gd")
+	var field := Field.new(Vector3(156, 18, 156))
+	field.add_pairs(PackedVector2Array([Vector2(24, 13)]), Field.Kind.PILLAR, 2.5, 18)
+	field.add_pairs(PackedVector2Array([Vector2(34, 13)]), Field.Kind.POLE, 2.5 / 3, 18)
+	var route := Route.new()
+	var anchor := Vector3(13, 1.65, -14)
+	var tangent_ok := false
+	var max_step := 0.0
+	for j in range(-90, 91):
+		var prior := route.length
+		route.update(anchor, Vector3(13 + j * 0.1, 1.65, -40), field)
+		if prior > 0:
+			max_step = maxf(max_step, absf(route.length - prior))
+		if route.bends.size() == 2:
+			var a = route.bends[0]
+			var b = route.bends[1]
+			var edge: Vector2 = (b.entry - a.leaving).normalized()
+			var normal_a: Vector2 = a.leaving - field.centers[a.index]
+			var normal_b: Vector2 = b.entry - field.centers[b.index]
+			tangent_ok = absf(normal_a.dot(edge)) < 0.001 and absf(normal_b.dot(edge)) < 0.001
+			tangent_ok = (
+				tangent_ok
+				and absf(normal_a.length() - 2.5) < 0.001
+				and absf(normal_b.length() - 2.5 / 3) < 0.001
+			)
+	_check(tangent_ok and max_step < 0.101, "continuous common tangent across mixed radii")
+	for j in range(90, -91, -1):
+		route.update(anchor, Vector3(13 + j * 0.1, 1.65, -40), field)
+	_check(route.bends.is_empty(), "mixed route unwraps")
+	route.update(Vector3(13, 17, -14), Vector3(13, 1.65, -30), field)
+	_check(route.bends.size() == 1, "high cable wraps on full pillar")
+	route = Route.new()
+	field = Field.new(Vector3(156, 18, 156))
+	field.add_pairs(PackedVector2Array([Vector2(24, 13)]), Field.Kind.BUMPER, 2.5, 3.2)
+	route.update(Vector3(13, 17, -14), Vector3(13, 1.65, -30), field)
+	_check(route.bends.is_empty(), "same high cable clears short bumper")
+
+
+func _momentum() -> void:
+	# This lane stays clear of the pillar at (93, 16) as the cable rotates.
+	_start(Vector2(78, 28), Vector2(45, 0))
+	_aim(Vector2(78, 55))
+	_rt(true)
+	_rt(false)
+	_advance(72)
+	_check(g.velocity.length() > 45, "unreeled carve assist gains speed above former cutoff")
+	_check(is_equal_approx(rig.reel_speed, 5) and rig.reel_acceleration < 12, "slower winch")
+	_start(Vector2(45, 0), Vector2(30, 0))
+	_advance(120)
+	_check(absf(g.velocity.length() - 27) < 0.005, "lighter drag")
+	_start()
+	var probe = g.duplicate()
+	lab.add_child(probe)
+	probe.copy_prediction_state(g)
+	probe.point = Vector2(24, 0)
+	probe.velocity = Vector2(0, 22)
+	var stable := true
+	var peak := 0.0
+	for tick in 2400:
+		probe.step(DT)
+		peak = maxf(peak, probe.velocity.length())
+		if not probe.velocity.is_finite() or absf(probe.point.y) > 10.051 or peak > 5000:
+			stable = false
+			break
+	_check(stable and peak > 100, "twenty seconds of axial red rebounds remain finite")
+	probe.free()

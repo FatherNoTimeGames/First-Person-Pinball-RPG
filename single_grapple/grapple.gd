@@ -21,18 +21,19 @@ const STEP := 1.0 / 240.0
 @export_range(0.02, 0.8, 0.01) var strain_at_full_load := 0.25
 @export_range(0.01, 0.3, 0.01) var minimum_load := 0.06
 @export_range(0.1, 4, 0.1) var minimum_speed := 1.0
-## Full sideways input turns the feet this many degrees per second of powered travel.
-@export_range(0, 150, 1) var steering_rate := 72.0
+## Turn the launch guide while charging. Returning to neutral holds the angle.
+@export_range(5, 120, 1) var steering_rate := 36.0
+@export_range(0.01, 0.5, 0.01) var steering_ramp := 0.14
+@export_range(0, 60, 1) var steering_limit := 30.0
 @export_group("Carve")
 @export_range(0.01, 0.15, 0.005) var swing_strain := 0.035
 @export_range(0, 1.5, 0.05) var damping_ratio := 0.82
 @export_range(0.5, 3, 0.05) var reel_stall_load := 1.8
-@export_range(0, 16, 0.25) var reel_speed := 6.0
+@export_range(0, 16, 0.25) var reel_speed := 5.0
 @export_range(0.5, 6, 0.1) var minimum_radius := 1.6
 ## Pull from the powered winch even when closing faster than the spool speed.
-@export_range(0, 30, 0.5) var reel_acceleration := 12.0
-@export_range(0, 24, 0.5) var arc_push := 10.0
-@export_range(8, 60, 1) var assist_limit := 34.0
+@export_range(0, 30, 0.5) var reel_acceleration := 10.0
+@export_range(0, 24, 0.5) var arc_push := 8.5
 @export_range(0.2, 1.5, 0.05) var preview_seconds := 0.85
 
 
@@ -44,6 +45,9 @@ class Cable:
 	var tension := 0.0
 	var rest := 0.0
 	var elapsed := 0.0
+	var offset_degrees := 0.0
+	var turn_rate := 0.0
+	var heading := Vector2.ZERO
 
 	func copy() -> Cable:
 		var other := Cable.new()
@@ -54,6 +58,8 @@ class Cable:
 		other.tension = tension
 		other.rest = rest
 		other.elapsed = elapsed
+		other.offset_degrees = offset_degrees
+		other.heading = heading
 		return other
 
 
@@ -132,6 +138,7 @@ func press(anchor: Vector3) -> void:
 		return
 	if motion.at_rest():
 		line.mode = Mode.CHARGE
+		line.turn_rate = 0.0
 		line.reeling = false
 		line.elapsed = 0.0
 		line.tension = 0.0
@@ -139,13 +146,13 @@ func press(anchor: Vector3) -> void:
 		line.reeling = true
 
 
-func release(lean: float) -> void:
+func release() -> void:
 	if line == null or side_active() or launching():
 		return
 	line.reeling = false
 	if not charging():
 		return
-	if line.tension >= minimum_load and preview(lean).speed >= minimum_speed:
+	if line.tension >= minimum_load and preview().speed >= minimum_speed:
 		_begin_pull(line)
 		launched.emit()
 	else:
@@ -154,6 +161,7 @@ func release(lean: float) -> void:
 
 
 func _begin_pull(cable: Cable) -> void:
+	cable.heading = cable.route.inward.normalized().rotated(deg_to_rad(cable.offset_degrees))
 	cable.mode = Mode.LAUNCH
 	cable.elapsed = 0.0
 	cable.rest = cable.route.length / (1.0 + strain_at_full_load * cable.tension)
@@ -162,6 +170,20 @@ func _begin_pull(cable: Cable) -> void:
 func _route(cable: Cable, body: Glide) -> bool:
 	cable.route.update(cable.anchor, PlaneXZ.world_at(body.point, height), body.field)
 	return cable.route.length <= max_anchor_distance
+
+
+func _adjust_heading(delta: float, lean: float) -> void:
+	# Rate control gives fine adjustments without a spring back to center.
+	if is_zero_approx(lean):
+		line.turn_rate = 0.0
+		return
+	var desired := steering_rate * lean * (0.45 + 0.55 * absf(lean))
+	if line.turn_rate * desired < 0.0:
+		line.turn_rate = 0.0
+	line.turn_rate = move_toward(line.turn_rate, desired, steering_rate * delta / steering_ramp)
+	line.offset_degrees = clampf(
+		line.offset_degrees + line.turn_rate * delta, -steering_limit, steering_limit
+	)
 
 
 func advance(delta: float, lean: float) -> void:
@@ -173,6 +195,8 @@ func advance(delta: float, lean: float) -> void:
 		motion.step(delta)
 		return
 	if charging():
+		motion.advance_clock(delta)
+		_adjust_heading(delta, lean)
 		var full := line.elapsed >= full_load_seconds
 		line.elapsed = minf(line.elapsed + delta, full_load_seconds)
 		var amount := line.elapsed / full_load_seconds
@@ -184,21 +208,22 @@ func advance(delta: float, lean: float) -> void:
 	while remaining > 0.0000001:
 		var dt := minf(remaining, STEP)
 		remaining -= dt
-		if not _tick(line, motion, dt, lean):
+		if not _tick(line, motion, dt):
 			cut()
 			motion.step(remaining)
 			return
 
 
-func _tick(cable: Cable, body: Glide, dt: float, lean: float) -> bool:
+func _tick(cable: Cable, body: Glide, dt: float) -> bool:
 	if cable.mode == Mode.LAUNCH:
-		return _pull(cable, body, dt, lean)
+		return _pull(cable, body, dt)
 	if not body.at_rest():
 		_swing(cable, body, dt)
 		body.step(dt)
 		var within_range := _route(cable, body)
 		cable.rest = minf(cable.rest, cable.route.length)
 		return within_range
+	body.advance_clock(dt)
 	return true
 
 
@@ -224,20 +249,20 @@ func _swing(cable: Cable, body: Glide, dt: float) -> void:
 	var speed := body.velocity.length()
 	var alignment := body.velocity.dot(tangent) / maxf(speed, 1.0)
 	var weight := minf(1.0, force / (player_mass_kg * 8.0))
-	var fade := clampf((assist_limit - speed) / 4.0, 0.0, 1.0)
-	var assist := tangent * alignment * weight * inward.length() * arc_push * fade
+	var assist := tangent * alignment * weight * inward.length() * arc_push
 	body.velocity += (inward * force / player_mass_kg + assist) * dt
 
 
 func _acceleration(cable: Cable) -> Vector2:
 	var stretch := maxf(0.0, cable.route.length - cable.rest)
 	cable.tension = stretch / (maxf(cable.rest, 0.001) * strain_at_full_load)
-	return cable.route.inward * (cable.tension * full_tension_n / player_mass_kg)
+	# The skates resist sideways force. Only positive work on the selected
+	# heading can accelerate the player. The moving anchor bearing cannot steer.
+	var along := maxf(0.0, cable.route.inward.dot(cable.heading))
+	return cable.heading * (along * cable.tension * full_tension_n / player_mass_kg)
 
 
-func _pull(cable: Cable, body: Glide, dt: float, lean: float) -> bool:
-	# Same elastic work as a single loaded Phase 2.2 cable. Turning the feet
-	# redirects velocity without adding speed. Re-read the stick each tick.
+func _pull(cable: Cable, body: Glide, dt: float) -> bool:
 	var acceleration := _acceleration(cable)
 	if acceleration.is_zero_approx() or body.velocity.dot(acceleration) < 0:
 		return false
@@ -247,7 +272,7 @@ func _pull(cable: Cable, body: Glide, dt: float, lean: float) -> bool:
 	body.point = (body.point + travel * fraction).clamp(body.bounds.position, body.bounds.end)
 	var in_range := _route(cable, body)
 	body.velocity += (acceleration + _acceleration(cable)) * (0.5 * dt * fraction)
-	body.velocity = body.velocity.rotated(deg_to_rad(steering_rate * lean * dt * fraction))
+	body.advance_clock(dt * fraction)
 	cable.elapsed += dt
 	if fraction < 1.0:
 		if body == _probe:
@@ -257,21 +282,12 @@ func _pull(cable: Cable, body: Glide, dt: float, lean: float) -> bool:
 	return in_range and fraction >= 1.0 and cable.tension > 0.0 and cable.elapsed < 2.0
 
 
-func preview(lean: float) -> Dictionary:
+func preview() -> Dictionary:
 	var points := PackedVector2Array([motion.point])
 	if line == null:
 		return {"points": points, "speed": motion.velocity.length()}
 	var cable := line.copy()
-	_probe.point = motion.point
-	_probe.velocity = motion.velocity
-	_probe.bounds = motion.bounds
-	_probe.field = motion.field
-	_probe.body_radius = motion.body_radius
-	_probe.drag = motion.drag
-	_probe.drag_taper = motion.drag_taper
-	_probe.peak_speed = motion.peak_speed
-	_probe.stop_speed = motion.stop_speed
-	_probe.rebound_retention = motion.rebound_retention
+	_probe.copy_prediction_state(motion)
 	_hit = Vector2.INF
 	_route(cable, _probe)
 	if charging():
@@ -279,7 +295,7 @@ func preview(lean: float) -> Dictionary:
 	var powered := cable.mode == Mode.LAUNCH
 	var ticks := ceili((2.0 if powered else preview_seconds) / STEP)
 	for i in ticks:
-		var attached := _tick(cable, _probe, STEP, lean)
+		var attached := _tick(cable, _probe, STEP)
 		if _hit.is_finite():
 			points.append(_hit)
 			break

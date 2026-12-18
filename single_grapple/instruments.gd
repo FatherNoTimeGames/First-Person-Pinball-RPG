@@ -14,7 +14,7 @@ func _draw() -> void:
 	var end: Vector2 = motion.forecast(motion.velocity)
 	var path := PackedVector2Array()
 	if rig.line != null:
-		var preview: Dictionary = rig.preview(lab.controls.lean)
+		var preview: Dictionary = rig.preview()
 		path = preview.points
 		if powered:
 			end = path[-1]
@@ -33,6 +33,11 @@ func _draw() -> void:
 			draw_circle(hit, 20, BEAM, false, 2.5, true)
 		else:
 			_laser(end)
+	if rig.line == null and target.is_finite():
+		var lock_point: Vector2 = lab.view.unproject_position(target)
+		if lock_point.distance_squared_to(size * 0.5) > 9.0:
+			draw_circle(lock_point, 5.5, INK, false, 4, true)
+			draw_circle(lock_point, 5.5, Color("62ffbe"), false, 2, true)
 	_reticle(target.is_finite())
 	_map(end, speed > motion.stop_speed, target, path)
 	_info(speed, target.is_finite())
@@ -52,7 +57,7 @@ func _info(speed: float, valid: bool) -> void:
 	var input = lab.controls
 	var touch: bool = input.device == input.Device.TOUCH
 	var reset: String = ["Y   RESTART", "R   RESTART", "TAP TO RESTART"][input.device]
-	var fire: String = ["RT", "RMB", "GRAPPLE"][input.device]
+	var fire: String = ["LT / RT", "RMB", "GRAPPLE"][input.device]
 	var feet: String = ["L STICK", "ARROWS", "LEAN"][input.device]
 	var sides: String = ["LB / RB", "Z / C", "PULL L / R"][input.device]
 	var cut := "CUT" if touch else "B  CUT"
@@ -67,10 +72,16 @@ func _info(speed: float, valid: bool) -> void:
 			if speed >= rig.minimum_speed and meter >= rig.minimum_load
 			else "HOLD TO CHARGE"
 		)
-		prompt += "    ·    %s  CURVE    ·    %s" % [feet, "CUT" if touch else "B  CANCEL"]
+		var angle: float = rig.line.offset_degrees
+		var bearing := (
+			"CENTER"
+			if absf(angle) < 0.05
+			else "%.1f° %s" % [absf(angle), "L" if angle < 0.0 else "R"]
+		)
+		prompt += "    ·    %s  %s    ·    %s" % [feet, bearing, "CUT" if touch else "B  CANCEL"]
 	elif rig.launching():
 		readout = "PULL"
-		prompt = "%s  CURVE" % feet
+		prompt = "LAUNCH"
 	elif lab.glide.at_rest() and not rig.side_active():
 		readout = "REST"
 		prompt = (
@@ -92,7 +103,7 @@ func _info(speed: float, valid: bool) -> void:
 	_panel(Vector2(26, 24), 204, 68, INK)
 	_label("ONE GRAPPLE", Vector2(44, 52), 17, CHALK)
 	_label(reset, Vector2(44, 78), 13, SOFT)
-	var origin := Vector2(size.x - 185, 250)
+	var origin := Vector2(size.x - 185, 188)
 	_panel(origin, 159, 36, INK)
 	_label(readout, origin + Vector2(12, 23), 13, SOFT)
 	_label("%04.1f" % speed, origin + Vector2(65, 25), 20, BEAM)
@@ -140,17 +151,19 @@ func _map(end: Vector2, show_path: bool, target: Vector3, arc: PackedVector2Arra
 	var dimensions: Vector3 = lab.chamber.dimensions
 	var extent := Vector2(dimensions.x, dimensions.z)
 	var factor := minf(132.0 / extent.x, 196.0 / extent.y)
-	var center := pos + Vector2(79.5, 111)
+	var center := pos + Vector2(79.5, 80)
 	var box := Rect2(center - extent * factor * 0.5, extent * factor)
 	var base := Vector2(center.x, box.end.y)
 	var player: Vector2 = base + _overhead(lab.glide.point) * factor
-	_panel(pos, 159, 222, Color(INK, map_opacity))
+	_panel(pos, 159, 160, Color(INK, map_opacity))
 	draw_rect(box, Color("738896"), false, 1.5)
 	draw_dashed_line(base, Vector2(base.x, box.position.y), Color("647989"), 1, 4)
-	for point in lab.chamber.field.centers:
-		var disc := base + _overhead(point) * factor
-		var radius: float = lab.chamber.field.radius * factor
-		draw_circle(disc, radius, Color("bc4244"), true, -1, true)
+	var field = lab.chamber.field
+	var colors := [Color("ff615b"), Color("4bdded"), Color("ffb958")]
+	for i in field.centers.size():
+		var disc := base + _overhead(field.centers[i]) * factor
+		var radius := maxf(1.5, field.radii[i] * factor)
+		draw_circle(disc, radius, colors[field.kinds[i]], true, -1, true)
 	var line = lab.sling.line
 	if line != null:
 		var route := PackedVector2Array()

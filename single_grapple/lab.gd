@@ -3,6 +3,8 @@ extends Node3D
 const FloorPlane = preload("res://player/floor_plane.gd")
 @export_range(0.5, 3.0, 0.05) var eye_height := 1.65
 @export var start := Vector2(3.0, 0.0)
+## Angular margin outside a visible cylinder. Zero disables near-miss correction.
+@export_range(0.0, 8.0, 0.25) var aim_assist_degrees := 2.25
 @onready var chamber = $Chamber
 @onready var glide = $Glide
 @onready var sling = $Grapple
@@ -69,11 +71,13 @@ func _trigger(down: bool) -> void:
 		_place_view()
 		sling.press(aim_point())
 	else:
-		sling.release(controls.lean)
+		sling.release()
 
 
 func aim_point() -> Vector3:
-	var hit: Vector3 = chamber.hit(view.position, -view.basis.z)
+	var hit: Vector3 = chamber.hit(
+		view.position, -view.basis.z, aim_assist_degrees, sling.max_anchor_distance
+	)
 	return hit if sling.can_reach(hit) else Vector3.INF
 
 

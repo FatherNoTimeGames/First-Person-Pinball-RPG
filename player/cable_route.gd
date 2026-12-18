@@ -57,24 +57,25 @@ func _turn(bend: Bend, center: Vector2, to: Vector2) -> void:
 
 ## Find the first obstruction on the free segment. Clip above the top before testing.
 func _blocker(a: Vector2, b: Vector2, start_y: float, end_y: float, field: BumperField) -> int:
-	if minf(start_y, end_y) > field.height:
-		return -1
 	var span := a.distance_to(b)
 	if span < EPS:
 		return -1
 	var dir := (b - a) / span
-	var lo := 0.0
-	var hi := span
-	if start_y > field.height:
-		lo = span * (start_y - field.height) / (start_y - end_y)
-	elif end_y > field.height:
-		hi = span * (field.height - start_y) / (end_y - start_y)
 	var best := INF
 	var index := -1
-	var r := field.radius - EPS
 	for i in field.centers.size():
 		if not bends.is_empty() and bends[-1].index == i:
 			continue
+		var height := field.heights[i]
+		if minf(start_y, end_y) > height:
+			continue
+		var r := field.radii[i] - EPS
+		var lo := 0.0
+		var hi := span
+		if start_y > height:
+			lo = span * (start_y - height) / (start_y - end_y)
+		elif end_y > height:
+			hi = span * (height - start_y) / (end_y - start_y)
 		var offset := field.centers[i] - a
 		var forward := dir.dot(offset)
 		if forward + r <= lo or forward - r >= hi:
@@ -92,20 +93,21 @@ func _blocker(a: Vector2, b: Vector2, start_y: float, end_y: float, field: Bumpe
 
 func _wrap(i: int, player: Vector2, field: BumperField) -> void:
 	var center := field.centers[i]
-	var radius := field.radius
+	var radius := field.radii[i]
 	var prev: Bend = null if bends.is_empty() else bends[-1]
 	var start := prev.leaving if prev else _root
 	var bend := Bend.new()
 	bend.index = i
 	bend.sense = 1.0 if (player - start).cross(center - start) >= 0.0 else -1.0
 	var base := field.centers[prev.index] if prev else _root
-	var signed := prev.sense * radius if prev else 0.0
+	var previous_radius := field.radii[prev.index] if prev else 0.0
+	var signed := prev.sense * previous_radius if prev else 0.0
 	var radius_dir := _tangent(center - base, signed - bend.sense * radius).orthogonal()
 	bend.entry = center + radius_dir * (bend.sense * radius)
 	if prev:
 		_turn(prev, base, base + radius_dir * signed)
 		start = prev.leaving
-		bend.prefix = prev.prefix + radius * prev.angle
+		bend.prefix = prev.prefix + previous_radius * prev.angle
 	elif absf(center.distance_to(start) - radius) < EPS:
 		# A grapple fired directly into this cylinder starts its arc at the latch.
 		bend.entry = start
@@ -115,20 +117,25 @@ func _wrap(i: int, player: Vector2, field: BumperField) -> void:
 
 ## A line falling onto a cap slides over its player-facing lip. Above the cap
 ## the cable is clear of every cylinder. The remaining segment can still wrap.
-func _top_edge(player: Vector2, height: float, eye_y: float, field: BumperField) -> Vector2:
+func _top_edge(player: Vector2, height: float, eye_y: float, field: BumperField) -> int:
 	var span := _root.distance_to(player)
 	if span < EPS:
-		return Vector2.INF
+		return -1
 	var dir := (player - _root) / span
-	var crossing := span * (height - field.height) / (height - eye_y)
-	var cap := _root + dir * crossing
-	for center in field.centers:
-		if center.distance_to(cap) >= field.radius - EPS:
+	for i in field.centers.size():
+		var top := field.heights[i]
+		if height < top or eye_y >= top:
 			continue
-		var offset := center - cap
-		var half := sqrt(maxf(0.0, field.radius ** 2 - offset.cross(dir) ** 2))
-		return cap + dir * (offset.dot(dir) + half)
-	return Vector2.INF
+		var crossing := span * (height - top) / (height - eye_y)
+		var center := field.centers[i]
+		var radius := field.radii[i]
+		if center.distance_to(_root + dir * crossing) >= radius - EPS:
+			continue
+		var offset := center - _root
+		var half := sqrt(maxf(0.0, radius ** 2 - offset.cross(dir) ** 2))
+		_lip = _root + dir * (offset.dot(dir) + half)
+		return i
+	return -1
 
 
 func update(anchor: Vector3, eye: Vector3, field: BumperField) -> void:
@@ -137,17 +144,14 @@ func update(anchor: Vector3, eye: Vector3, field: BumperField) -> void:
 	var height := anchor.y
 	_lip = Vector2.INF
 	_lip_length = 0.0
-	if field and height >= field.height and eye.y < field.height:
-		_lip = _top_edge(player, height, eye.y, field)
-		if _lip.is_finite():
+	if field and height > eye.y:
+		var lip_index := _top_edge(player, height, eye.y, field)
+		if lip_index >= 0:
 			_root = _lip
-			_lip_length = anchor.distance_to(FloorPlane.world_at(_lip, field.height))
-			height = field.height
-			# Discard the old entry tangent if a previously side-wrapped cable lifts over it.
-			if (
-				not bends.is_empty()
-				and _lip.distance_to(field.centers[bends[0].index]) <= field.radius + EPS
-			):
+			var top := field.heights[lip_index]
+			_lip_length = anchor.distance_to(FloorPlane.world_at(_lip, top))
+			height = top
+			if not bends.is_empty() and bends[0].index == lip_index:
 				bends.pop_front()
 	var last := _root
 	var prefix := 0.0
@@ -160,16 +164,16 @@ func update(anchor: Vector3, eye: Vector3, field: BumperField) -> void:
 			if not bends.is_empty():
 				var bend := bends[-1]
 				var center := field.centers[bend.index]
-				var signed := bend.sense * field.radius
+				var signed := bend.sense * field.radii[bend.index]
 				var tangent := _tangent(player - center, signed)
 				_turn(bend, center, center + tangent.orthogonal() * signed)
 				if bend.angle <= 0.0:
 					bends.pop_back()
 					continue
 				last = bend.leaving
-				prefix = bend.prefix + bend.angle * field.radius
+				prefix = bend.prefix + bend.angle * field.radii[bend.index]
 				y = lerpf(height, eye.y, prefix / (prefix + last.distance_to(player)))
-				if y > field.height + EPS:
+				if y > field.heights[bend.index] + EPS:
 					bends.pop_back()
 					continue
 			var blocker := _blocker(last, player, y, eye.y, field)

@@ -9,6 +9,8 @@ const Grapple = preload("res://single_grapple/grapple.gd")
 @export_range(1, 45, 1) var tap_degrees := 16.0
 @export_range(2, 25, 1) var tap_reach := 8.0
 @export_range(4, 54, 1) var hold_reach := 23.0
+## Wider than manual aim. The short and long rays still have their own reach.
+@export_range(0.0, 35.0, 0.5) var side_assist_degrees := 12.0
 @export_group("Dash")
 @export_range(0, 6, 0.1) var dash_distance := 2.4
 @export_range(0.05, 0.4, 0.01) var dash_seconds := 0.14
@@ -37,7 +39,8 @@ func _catch(reach: float) -> bool:
 	# Prefer the nearest blocking face. The floor itself is a reachable surface.
 	var origin := PlaneXZ.world_at(motion.point, rig.height)
 	var direction := PlaneXZ.world_at(_right() * side * reach, -rig.height).normalized()
-	return rig.catch_at(room.hit(origin, direction), true)
+	var limit := minf(rig.max_anchor_distance, Vector2(reach, rig.height).length())
+	return rig.catch_at(room.hit(origin, direction, side_assist_degrees, limit), true)
 
 
 func pull(request: int, down: bool) -> void:

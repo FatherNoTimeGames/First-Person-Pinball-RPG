@@ -7,45 +7,49 @@ const FINISH = preload("res://room/chamber.gdshader")
 const BumperField = preload("res://room/bumper_field.gd")
 const BUMPER_FINISH = preload("res://room/bumper.gdshader")
 
-@export var dimensions := Vector3(84, 18, 156):
+@export var dimensions := Vector3(156, 18, 156):
 	set(value):
 		dimensions = value.max(Vector3(12, 10, 14))
-		if is_inside_tree():
-			_refresh()
+		_layout_changed()
 
 @export_group("Bumpers")
 @export var bumpers_enabled := true:
 	set(value):
 		bumpers_enabled = value
-		if is_inside_tree():
-			_refresh()
+		_layout_changed()
 @export_range(1.0, 5.0, 0.1) var bumper_radius := 2.5:
 	set(value):
 		bumper_radius = value
-		if is_inside_tree():
-			_refresh()
+		_layout_changed()
 @export_range(0.6, 6.0, 0.1) var bumper_height := 3.2:
 	set(value):
 		bumper_height = value
-		if is_inside_tree():
-			_refresh()
+		_layout_changed()
 ## Each pair is (metres down the room, metres either side of the center lane).
-@export var bumper_pairs := PackedVector2Array(
-	[
-		Vector2(24, 13),
-		Vector2(50, 20),
-		Vector2(76, 8),
-		Vector2(92, 22),
-		Vector2(118, 15),
-		Vector2(140, 30)
-	]
-):
+@export
+var bumper_pairs := PackedVector2Array([Vector2(24, 13), Vector2(78, 55), Vector2(130, 24)]):
 	set(value):
 		bumper_pairs = value
-		if is_inside_tree():
-			_refresh()
+		_layout_changed()
+@export var pillar_pairs := PackedVector2Array([Vector2(37, 52), Vector2(93, 16)]):
+	set(value):
+		pillar_pairs = value
+		_layout_changed()
+@export var pole_pairs := PackedVector2Array([Vector2(55, 21), Vector2(121, 58)]):
+	set(value):
+		pole_pairs = value
+		_layout_changed()
+@export_range(0.1, 1.0, 0.01) var pole_radius_ratio := 1.0 / 3.0:
+	set(value):
+		pole_radius_ratio = value
+		_layout_changed()
 
 var field: BumperField
+
+
+func _layout_changed() -> void:
+	if is_inside_tree():
+		_refresh()
 
 
 func _ready() -> void:
@@ -92,23 +96,34 @@ func _refresh() -> void:
 
 
 func _build_bumpers() -> void:
-	var pairs := bumper_pairs if bumpers_enabled else PackedVector2Array()
-	field = BumperField.new(pairs, dimensions, bumper_radius, bumper_height)
-	var cylinder := CylinderMesh.new()
-	cylinder.top_radius = field.radius
-	cylinder.bottom_radius = field.radius
-	cylinder.height = field.height
-	cylinder.radial_segments = 96
-	cylinder.rings = 1
-	var finish := ShaderMaterial.new()
-	finish.shader = BUMPER_FINISH
-	finish.set_shader_parameter("height", field.height)
-	finish.set_shader_parameter("body_radius", field.radius)
-	cylinder.material = finish
-	for center in field.centers:
+	field = BumperField.new(dimensions)
+	if not bumpers_enabled:
+		return
+	field.add_pairs(bumper_pairs, BumperField.Kind.BUMPER, bumper_radius, bumper_height)
+	field.add_pairs(pillar_pairs, BumperField.Kind.PILLAR, bumper_radius, dimensions.y)
+	field.add_pairs(
+		pole_pairs, BumperField.Kind.POLE, bumper_radius * pole_radius_ratio, dimensions.y
+	)
+	var meshes := {}
+	for i in field.centers.size():
+		var kind := field.kinds[i]
+		if not meshes.has(kind):
+			var cylinder := CylinderMesh.new()
+			cylinder.top_radius = field.radii[i]
+			cylinder.bottom_radius = field.radii[i]
+			cylinder.height = field.heights[i]
+			cylinder.radial_segments = 96
+			cylinder.rings = 1
+			var finish := ShaderMaterial.new()
+			finish.shader = BUMPER_FINISH
+			finish.set_shader_parameter("height", cylinder.height)
+			finish.set_shader_parameter("body_radius", cylinder.top_radius)
+			finish.set_shader_parameter("kind", kind)
+			cylinder.material = finish
+			meshes[kind] = cylinder
 		var bumper := MeshInstance3D.new()
-		bumper.mesh = cylinder
-		bumper.position = FloorPlane.world_at(center, field.height * 0.5) - position
+		bumper.mesh = meshes[kind]
+		bumper.position = FloorPlane.world_at(field.centers[i], field.heights[i] * 0.5) - position
 		bumper.set_meta("stencil", true)
 		add_child(bumper)
 
@@ -126,10 +141,14 @@ func _mark(word: String, at: Vector3, yaw: float, scale_per_pixel: float, tint: 
 	add_child(label)
 
 
-func hit(eye: Vector3, ray: Vector3) -> Vector3:
+func hit(eye: Vector3, ray: Vector3, assist_degrees := 0.0, reach := INF) -> Vector3:
 	# Pick the first visible surface, including the exposed tops of low bumpers.
 	var local := eye - position
 	var distance := field.aim_distance(eye, ray)
+	if is_inf(distance) and assist_degrees > 0.0:
+		var assisted := field.assisted_point(eye, ray, reach, assist_degrees)
+		if assisted.is_finite():
+			return assisted
 	for axis in 3:
 		if absf(ray[axis]) > 0.000001:
 			var face := signf(ray[axis]) * dimensions[axis] * 0.5
