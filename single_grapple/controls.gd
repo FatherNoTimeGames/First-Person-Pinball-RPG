@@ -24,11 +24,6 @@ func _clear() -> void:
 	super._clear()
 
 
-func _edge(index: int, down: bool) -> void:
-	if index == 1:
-		super._edge(index, down)
-
-
 func _feet(value: float) -> void:
 	lean = signf(value) * clampf((absf(value) - stick_dead_zone) / (1.0 - stick_dead_zone), 0, 1)
 	if lean == 0.0:
@@ -47,12 +42,16 @@ func _pad_action(pad: int, down: bool) -> void:
 			_feet(float(_directions[1]) - float(_directions[0]))
 		Pad.CUT:
 			if down:
-				retract_requested.emit(1)
+				retract_requested.emit()
 		Pad.GRAPPLE:
-			_edge(1, down)
+			_edge(down)
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		device = Device.TOUCH
+		_touch(event)
+		return
 	super._input(event)
 	if event is InputEventJoypadMotion and event.axis == JOY_AXIS_LEFT_X:
 		_feet(event.axis_value)

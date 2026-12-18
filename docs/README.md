@@ -1,17 +1,6 @@
-# First-Person Pinball RPG · Design index
+# Single Grapple · Guide
 
-Start with [project status](status.md) for the current decision and audit record.
-
-| Read | For |
-| --- | --- |
-| [Update instructions](updates.md) | Merge incremental ZIPs and preserve the existing project |
-| [One-grapple comparison](single-grapple.md) | Run the RT scene, try side pulls and compare the two layouts |
-| [Phase 2.2 carve guide](phase-2.md) | Test wrapping, cable reach, reeling and cuts |
-| [Phase 1 launch guide](phase-1.md) | Run the game, try two routes, change the feel and run the checks |
-| [Art reference library](art-references.md) | Images for the futuristic pixel-textured arena, props, and robots |
-| [Pending movement changes](pending-movement.md) | Original requests and remaining movement questions |
-| [Design direction](design.md) | Player experience, confirmed rules and unresolved choices |
-| [Prototype 01 · Choose a line](prototype-01.md) | Room, playable sequence and criteria for expansion |
-| [Experiments and tuning](experiments.md) | Candidate controls, physics comparisons and tuning responsibilities |
-
-**Confirmed** records an agreed direction. **Provisional** means a trial is proposed. **Open** means no option has been selected. **Deferred** places a topic outside the current pass.
+- [Project status](status.md) tracks the current playtest, open decisions and audit history.
+- [Controls and tuning](single-grapple.md) covers the launch, swing, quick pulls, dash and checks.
+- [Art reference library](art-references.md) collects references for the arena, grapple and robots.
+- [Original design archive](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/tree/08b9db61c2022ec1d6c5d5d8d8333ea92627b000/docs) preserves the two-grapple prototype, movement notes and experiments before the fork.

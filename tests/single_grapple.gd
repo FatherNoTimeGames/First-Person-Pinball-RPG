@@ -29,7 +29,10 @@ func _record() -> void:
 
 
 func _run() -> void:
-	lab = LAB.instantiate()
+	var entry: String = ProjectSettings.get_setting("application/run/main_scene")
+	_check(entry == LAB.resource_path, "Play Project opens the single-grapple room")
+	_check(not InputMap.has_action("grapple_left"), "unused left grapple removed")
+	lab = load(entry).instantiate()
 	root.add_child(lab)
 	lab.set_physics_process(false)
 	rig = lab.sling

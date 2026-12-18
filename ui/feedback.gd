@@ -6,9 +6,7 @@ var sounds := {}
 
 
 func _ready() -> void:
-	_cache("lt", 420, 720, 0.09)
 	_cache("rt", 560, 945, 0.09)
-	_cache("left_full", 780, 1040, 0.16)
 	_cache("right_full", 935, 1240, 0.16)
 	_cache("drop", 390, 165, 0.10)
 	_cache("launch", 350, 55, 0.36)
@@ -36,16 +34,16 @@ func _cache(key: String, start: float, end: float, duration: float) -> void:
 	sounds[key] = player
 
 
-func latch(i: int) -> void:
-	sounds["lt" if i == 0 else "rt"].play()
+func latch() -> void:
+	sounds["rt"].play()
 
 
-func drop(_i: int) -> void:
+func drop() -> void:
 	sounds.drop.play()
 
 
-func full(i: int) -> void:
-	sounds["left_full" if i == 0 else "right_full"].play()
+func full() -> void:
+	sounds["right_full"].play()
 
 
 func launch() -> void:

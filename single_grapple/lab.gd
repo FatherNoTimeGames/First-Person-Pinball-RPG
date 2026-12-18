@@ -1,5 +1,5 @@
 extends Node3D
-## Comparison room. Keep the original chamber, horizontal glide, camera and sound.
+## Coordinate the single-grapple room, horizontal glide, camera and sound.
 const FloorPlane = preload("res://player/floor_plane.gd")
 @export_range(0.5, 3.0, 0.05) var eye_height := 1.65
 @export var start := Vector2(3.0, 0.0)
@@ -24,9 +24,9 @@ func _ready() -> void:
 	controls.flicked.connect(corrections.dash)
 	controls.reset_requested.connect(reset_room)
 	controls.interrupted.connect(_interrupt)
-	sling.latched.connect(feedback.latch.bind(1))
+	sling.latched.connect(feedback.latch)
 	sling.dropped.connect(_dropped)
-	sling.loaded.connect(feedback.full.bind(1))
+	sling.loaded.connect(feedback.full)
 	sling.launched.connect(feedback.launch)
 	glide.bounced.connect(_rebound)
 	hud.lab = self
@@ -48,7 +48,7 @@ func _interrupt() -> void:
 
 func _dropped() -> void:
 	corrections.reset()
-	feedback.drop(1)
+	feedback.drop()
 
 
 func _rebound() -> void:
@@ -56,14 +56,13 @@ func _rebound() -> void:
 	feedback.rebound()
 
 
-func _cut(index: int) -> void:
-	if index == 1:
-		corrections.reset()
-		sling.cut()
+func _cut() -> void:
+	corrections.reset()
+	sling.cut()
 
 
-func _trigger(index: int, down: bool) -> void:
-	if index != 1 or sling.side_active() or sling.launching():
+func _trigger(down: bool) -> void:
+	if sling.side_active() or sling.launching():
 		return
 	if down:
 		corrections.reset()

@@ -1,12 +1,12 @@
-# One grapple · Phase 2.2 comparison
+# Single Grapple · Playtest
 
-**Playtest question** · Can you choose a launch, carve around a bumper and correct your exit with less effort using one cable? Keep the two-line [Carve Lab](phase-2.md) as the control. Try the same route in each before deciding which to develop further.
+**Playtest question** · Can you choose a launch, carve around a bumper and correct your exit with less effort using one cable? Keep the two-line [Carve Lab](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/blob/main/docs/phase-2.md) as the control. Try the same route in each before deciding which to develop further.
 
 **Confirmed for this build** · RT operates the only aimed grapple. LB and RB handle quick side pulls. The second trigger is unused. Aiming still leaves velocity alone. Both scenes share the horizontal room, drag, swept collisions and bumper wrapping.
 
 ## Run it
 
-Merge [Single-Grapple.zip](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/raw/refs/heads/main/updates/Single-Grapple.zip) into [Phase 2.2](updates.md). Open [single_grapple/single_grapple.tscn](../single_grapple/single_grapple.tscn) in Godot 4.8 and use **Run Current Scene** (F6). **Run Project** (F5) still opens the original two-grapple room with the stock settings.
+Follow the [standalone installation steps](../README.md). Tap the regular Play button in Godot. The project starts directly in [Single Grapple](../single_grapple/single_grapple.tscn).
 
 | Action | Controller | Keyboard and mouse |
 | --- | --- | --- |
@@ -33,15 +33,15 @@ Touch uses the labeled pads. Drag outside them to aim. Tap the top-left panel to
 
 ## Tuning and checks
 
-Change one Inspector setting at a time in the comparison scene. To try a gentler launch curve, select **Grapple** and lower **Steering Rate** from 72 to 45 degrees per second. Neutral launches still follow the anchor.
+Change one Inspector setting at a time in the single-grapple scene. To try a gentler launch curve, select **Grapple** and lower **Steering Rate** from 72 to 45 degrees per second. Neutral launches still follow the anchor.
 
 | Node | Starting values |
 | --- | --- |
 | [Grapple](../single_grapple/grapple.gd) | Charge takes 1.65 s. Elastic work depends on cable length and tension. Reel Speed is 6 m/s. Reel Acceleration keeps a powered pull while closing quickly until the minimum radius. Arc Push assists a wide turn. |
 | [Corrections](../single_grapple/corrections.gd) | Tap turns up to 16°. Hold begins at 0.14 s. Side rays aim 8 m or 23 m away. A dash shifts 2.4 m over 0.14 s. Corrections require 1 m/s. |
 | [Controls](../single_grapple/controls.gd) | A flick crosses 78% sideways deflection. Return to the stick dead zone to rearm. |
-| [Glide](../player/glide.gd) | Shared collision and drag rules. Set overrides on the comparison scene to keep the original room unchanged. |
+| [Glide](../player/glide.gd) | Shared collision and drag rules. Set overrides on this scene to keep the original room unchanged. |
 
 A normal swing takes up cable as the path shortens. Pressing RT resumes at the current length. A held bumper uses the same routed swing without the winch. RT, a bumper tug and a dash cannot open extra lines. During a dash the green guide shows the current glide and updates as the offset changes.
 
-Run `godot --headless --script res://tests/single_grapple.gd` from the project root for the [comparison checks](../tests/single_grapple.gd). Keep the [original suites](phase-2.md) for regression testing. The physical controller and tablet still need a hands-on test.
+Run `godot --headless --script res://tests/single_grapple.gd` from the project root for the [comparison checks](../tests/single_grapple.gd). The physical controller and tablet still need a hands-on test.
