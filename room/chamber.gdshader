@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_front;
 
-uniform vec3 room_size = vec3(22.0,18.0,36.0);
+uniform vec3 room_size = vec3(26.0,18.0,42.0);
 varying vec3 p;
 varying vec3 n;
 

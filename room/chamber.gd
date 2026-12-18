@@ -4,7 +4,7 @@ extends MeshInstance3D
 const FloorPlane = preload("res://player/floor_plane.gd")
 const FINISH = preload("res://room/chamber.gdshader")
 
-@export var dimensions := Vector3(22, 18, 36):
+@export var dimensions := Vector3(26, 18, 42):
 	set(value):
 		dimensions = value.max(Vector3(12, 10, 14))
 		if is_inside_tree():

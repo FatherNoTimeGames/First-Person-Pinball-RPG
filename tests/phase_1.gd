@@ -130,7 +130,8 @@ func _controls() -> void:
 	_aim(25, 70)
 	_tap(1)
 	_check(
-		is_equal_approx(absf(lab.sling.lines[1].anchor.x), 11.0), "side wall hit is under reticle"
+		is_equal_approx(absf(lab.sling.lines[1].anchor.x), lab.chamber.dimensions.x * 0.5),
+		"side wall hit is under reticle"
 	)
 	_aim(0, -180)
 	_check(absf(lab.aim_point().z) < 0.001, "look back at near wall")
@@ -210,9 +211,9 @@ func _routes() -> void:
 			_check(
 				(
 					first_hit.distance_to(expected) < 0.001
-					and expected.y * side > 2.6
-					and expected.y * side < 6.2
-					and expected.x > 35
+					and expected.y * side > lab.chamber.dimensions.x * 0.113
+					and expected.y * side < lab.chamber.dimensions.x * 0.377
+					and is_equal_approx(expected.x, lab.glide.bounds.end.x)
 				),
 				"contact matches called band and preview"
 			)
@@ -476,7 +477,10 @@ func _sweep() -> void:
 	var glide = lab.glide
 	for i in 150:
 		lab.reset_room()
-		glide.point = Vector2(rng.randf_range(0.46, 35.54), rng.randf_range(-10.54, 10.54))
+		glide.point = Vector2(
+			rng.randf_range(glide.bounds.position.x + 0.01, glide.bounds.end.x - 0.01),
+			rng.randf_range(glide.bounds.position.y + 0.01, glide.bounds.end.y - 0.01)
+		)
 		glide.velocity = (
 			Vector2.RIGHT.rotated(rng.randf_range(-PI, PI)) * rng.randf_range(0.4, 38.0)
 		)

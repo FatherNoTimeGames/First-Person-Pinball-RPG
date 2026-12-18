@@ -1,10 +1,14 @@
 extends Node3D
-## Phase 1 coordinator. Input, planar motion, cable state and presentation stay separate.
+## Launch and swing coordinator. Input, planar motion, cable state and presentation stay separate.
+const Swing = preload("res://player/swing.gd")
 const ElasticLaunch = preload("res://player/elastic_launch.gd")
 const FloorPlane = preload("res://player/floor_plane.gd")
 @export_range(0.5, 3.0, 0.05) var eye_height: float = 1.65
 @export var start := Vector2(3.0, 0.0)
+@export var swing: Swing = preload("res://player/swing_defaults.tres")
 var impacts := 0
+var catch_speed := 0.0
+var release_speed := 0.0
 var pull: ElasticLaunch
 var pull_time := 0.0
 
@@ -18,6 +22,8 @@ var pull_time := 0.0
 
 
 func _ready() -> void:
+	# Keep working state private to each room while exposing the preset in the editor.
+	swing = swing.duplicate() if swing != null else Swing.new()
 	controls.trigger.connect(_trigger)
 	controls.reset_requested.connect(reset_room)
 	controls.interrupted.connect(sling.cancel_inputs)
@@ -38,18 +44,27 @@ func reset_room() -> void:
 	sling.bounds = glide.bounds
 	controls.angles = Vector2.ZERO
 	impacts = 0
+	catch_speed = 0.0
+	release_speed = 0.0
 	_place_view()
 	hud.clear_notice()
 
 
 func _trigger(index: int, down: bool) -> void:
-	if not at_rest():
-		return  # The swing while moving belongs to Phase 2.
+	if pull != null:
+		return  # Both winches are occupied until the standstill pull finishes.
+	sling.set_flight(not glide.at_rest())
+	var was_swinging: bool = sling.swinging()
 	if down:
 		_place_view()
 		sling.press(index, aim_point())
 	else:
 		sling.release(index)
+	if not was_swinging and sling.swinging():
+		catch_speed = glide.velocity.length()
+		release_speed = 0.0
+	elif was_swinging and not sling.swinging():
+		release_speed = glide.velocity.length()
 
 
 func aim_point() -> Vector3:
@@ -69,6 +84,8 @@ func forecast() -> Vector2:
 
 func _launch(path: ElasticLaunch) -> void:
 	impacts = 0
+	catch_speed = 0.0
+	release_speed = 0.0
 	pull = path
 	pull_time = 0.0
 	feedback.launch()
@@ -97,8 +114,13 @@ func _physics_process(delta: float) -> void:
 			sling.reset()
 			pull = null
 	else:
+		sling.set_flight(not glide.at_rest())
 		sling.step(delta)
-	glide.step(remaining)
+	if sling.swinging():
+		swing.advance(glide, sling, remaining)
+	else:
+		glide.step(remaining)
+	sling.set_flight(pull == null and not glide.at_rest())
 	_place_view()
 
 

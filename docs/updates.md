@@ -1,0 +1,17 @@
+# Installing and packaging updates
+
+**Confirmed** · Deliver updates as incremental ZIPs in this repository. Keep the existing Godot project and merge each update into it. Apply patches in order.
+
+## Install
+
+1. Close the project in Godot. Find the folder that already contains `project.godot`.
+2. Extract the update directly into that folder. If the extractor creates a folder with the ZIP name, copy its **contents** instead. Merge matching folders and replace only matching files. Local edits in those individual files will be overwritten.
+3. Open the same project and let Godot rescan. Run the project normally.
+
+Phase 2 starts from [the Phase 1 elastic launch build](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/commit/05c9fdd19dd125d5f2b4e65eecd78ad551a8da7b). It preserves the scene file, project settings, existing input bindings, caches and unrelated local assets. The new dimensions apply to the original chamber defaults. A locally saved override on Chamber takes precedence.
+
+## Future updates
+
+Use the last delivered build as the base. Include only new or changed project files, tests, guides and needed Godot UID files at their original relative paths. Keep the ZIP free of a wrapper folder, earlier packages, repository metadata, editor caches and exports. Store versioned ZIPs under `updates/` and link them from the repository README. If a future update requires deletions or renames, account for old files explicitly before delivery.
+
+Verify by extracting over a copy of the base with an extra local file. Check every changed path, confirm unrelated files survive and run the Godot tests from the merged copy.

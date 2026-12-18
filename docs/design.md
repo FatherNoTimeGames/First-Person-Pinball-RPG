@@ -14,6 +14,8 @@ Look across the room while drifting past a wall. Catch it a little behind you. F
 - Latch distance, incoming speed and approach angle shape the turn. Give a normal catch a little stretch, with more available for a deliberate launch. The catch should settle quickly enough to plan the exit.
 - A wide swing must be able to build speed without reeling. Reeling tightens the turn and can build more speed. A normal detach preserves current velocity. Release timing should decide where you go.
 
+**Confirmed for Phase 2** · Catch and reel with either line during a glide. Both can be attached. A tap cuts only the selected line and preserves current velocity. The loaded pair gesture is exclusive to rest. See the [carve guide](phase-2.md).
+
 **Provisional** · A passive fixed cable can bend a glide in zero gravity but supplies no sustained speed gain. Test a tunable push along the existing arc while the line is taut. Compare with the push off. Check for endless acceleration and unwanted wobble.
 
 **Confirmed for Phase 1** · Use the [two-trigger standstill trial](experiments.md) so both hands keep their existing line controls. The same launch must work anywhere. Anchor distance and tension both affect speed. The lines pull at their actual angles so a steep tether contributes less horizontal force at the same tension. The release timing, wall rebound, amount of stretch and source of extra swing speed need playtesting.

@@ -2,7 +2,7 @@
 
 [Prototype 01](prototype-01.md) · [Design direction](design.md)
 
-**Phase 1** implements the first standstill trial. Tuning is provisional. See the [launch guide](phase-1.md) for the controls and test setup. Other trials remain proposals.
+**Phase 1** implements the first standstill trial. Tuning is provisional. See the [launch guide](phase-1.md) for the controls and test setup. Phase 2 adds the [carve trial](phase-2.md). Later tests remain proposals.
 
 ## First decision to test · How does the player let go?
 
@@ -20,6 +20,7 @@ At rest, dropping two cables before they have done any work leaves the player at
 **Alternative if it fails**
 
 - If paired taps are awkward, try releasing both triggers after a deliberate two-line hold. This is one continuous gesture but risks launching when the player meant to stop reeling. Test asymmetric loading and partial release before adopting it.
+
 ## How the launch works
 
 **Confirmed direction** · Distance and tension both matter. **Provisional model** · Each line behaves like an elastic cable. The [launch simulation](../player/elastic_launch.gd) measures the full three-dimensional distance from the player to each anchor. Loading shortens the unstretched length. At equal tension a longer cable stretches farther, stores more energy and can pull over a longer distance.
@@ -28,10 +29,18 @@ For a stretched length `d`, loaded force `F` and axial rigidity `EA`, the unstre
 
 The launch preview and the release use the same sampled path. Drop both lines when they stop adding speed or on wall contact, with a two-second simulation limit. A cable that goes slack contributes zero force. The player coasts from the release point and drag then applies. This first test uses ideal massless cables, fixed height and no damping during the pull. Material properties, player mass and the automatic release timing are tuning choices.
 
+## Carving and reeling
+
+**Phase 2, provisional tuning.** The [swing model](../player/swing.gd) sets each moving line's rest length to its actual 3D span on attachment. A shortening gap creates slack. As the cable stretches, a spring and radial damping oppose separation. A slack cable cannot push, pull or provide assist. Steep pulls keep only their horizontal force. Physical tension from both lines adds before each motion step. The player stays level. A touch on a wall can rebound while the line remains attached.
+
+An ordinary swing has less give than the loaded slingshot. The default strain under the same reference force is 3.5% during a swing and 25% when deliberately loaded. Adjust Swing Strain and Damping Ratio to compare catch and wobble. Reel Speed shortens the rest length at up to 6 m/s. Minimum Radius protects close passes. Reel Stall Load slows the winch under heavy tension, especially between opposing lines.
+
+Arc Push is an explicit powered assist so a wide zero-gravity carve can gain speed. It follows existing tangential travel under tension and fades out near Assist Limit. Two lines share one assist budget. Reeling can also do work. There is no boost on detach. Show Arc toggles the attached preview. Preview Seconds controls its horizon. The forecast simulates copies of the current lines and body with the same motion and collision rules as play.
+
 ## Read the motion
 
 - **Horizontal aim projection.** Keep the grapple attached to the point under the reticle. Resolve each force in 3D before projecting it onto the floor. Looking higher or lower to choose a different anchor can change the pull. Looking away after latching leaves the shot unchanged. Phase 1 ignores anchors within 5 cm horizontally of the player, where a nearly straight up or down shot has no clear horizontal direction. This cutoff is provisional.
-- **Forecast.** Try a solid short arc for staying attached and a dashed tangent for letting go of all lines now. With two lines, label this as releasing both. Dropping just one can still leave a curved path. Stop at first contact and try an edge cue when travel leaves the screen. Compare with the travel laser alone.
+- **Forecast.** Test the solid attached arc against the dashed immediate exit. With two lines, label this as releasing both. Dropping just one can still leave a curved path. Stop at first contact and try an edge cue when travel leaves the screen. Compare with the travel laser alone.
 - **Side tugs.** Try a quarter-turn left or right relative to travel across the floor. Predict the side before pressing, then repeat after a rebound and a view turn. Test a nearby clear surface first. Compare a short tug with a longer, softer reach. Watch for a sharp kick at the start of a hold. Try no tug near zero speed before borrowing the last heading.
 
 ## Keep tuning independent

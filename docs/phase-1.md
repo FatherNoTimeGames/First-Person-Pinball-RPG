@@ -18,13 +18,13 @@ Esc frees the desktop mouse. Click to capture it again.
 
 ## First run
 
-1. Aim at the left wall near **02**. Tap LT. Aim at the right wall near **06** and tap RT. The room braces you automatically. Try the opposite trigger order next time.
+1. Aim at the left wall near **02**. Tap LT. Aim at the right wall near **07** and tap RT. The room braces you automatically. Try the opposite trigger order next time.
 2. **Press again** and hold both triggers until both meters fill. Let go. The load stays put. Each meter shows the actual cable length in metres and the fraction of full tension. Holding either side separately changes its share of the pull. A held firing press only attaches.
 3. Look at the far wall. The white reticle aims a grapple. The green ring predicts the next contact or the stopping point of a short launch. EXIT shows the forecast speed when the cables let go. The overhead map keeps the start at the bottom. The white arrow shows your view direction and the green line shows your route.
 4. **Tap both triggers together** to release the brace. The cables pull briefly and drop automatically. A single tap drops just that line and clears the stored load. If both pulls cancel, replace one anchor or change the balance. A weak shot may stop before reaching a wall.
 5. Watch the first rebound without turning. Drag should stop you in the room. Aim back toward the starting end and launch again without resetting.
 
-For the right route, mirror the two anchor distances. The numbers and wall bands are landmarks. You can still attach to the ceiling and floor. Only the horizontal component of the pull sets your heading. Your height never changes. In this checkpoint, triggers are available at rest. There is no in-flight grapple yet.
+For the right route, mirror the two anchor distances. The numbers and wall bands are landmarks. You can still attach to the ceiling and floor. Only the horizontal component of the pull sets your heading. Your height never changes. For this launch test, leave the lines free during the glide. The [Phase 2 test](phase-2.md) adds in-flight grapples.
 
 ## Compare distance and tension
 
@@ -48,4 +48,4 @@ The initial hold threshold is 0.21 s. Both loaded taps must finish within 0.17 s
 
 Run `godot --headless --script res://tests/phase_1.gd` from the root. The [test suite](../tests/phase_1.gd) exercises the scene, input mappings, launch, cancellation, rebound, prediction and relaunch. It compares first hits and stopping points across 150 seeded trajectories at different step sizes.
 
-At default tuning, the reference shot uses 55° left and 20° right at full load. It exits at about 23.4 m/s, hits about 4.7 m left of the seam and stops about 20.7 m down the room. Mirroring the angles hits the right band. The suite also checks steep floor and ceiling grabs, fixed eye height, sideways rebounds, cable energy and predicted exit speed. The checks use simulated input. Physical controller feel and tablet performance still need a playtest.
+At default tuning, the reference shot uses 55° left and 20° right at full load. It exits at about 25.4 m/s, hits about 5.5 m left of the seam and stops about 24.1 m down the room. Mirroring the angles hits the right band. The suite also checks steep floor and ceiling grabs, fixed eye height, sideways rebounds, cable energy and predicted exit speed. The checks use simulated input. Physical controller feel and tablet performance still need a playtest.

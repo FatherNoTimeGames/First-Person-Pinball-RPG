@@ -1,14 +1,14 @@
 # Prototype 01 · Choose a line
 
-**Phase 1 approved and playable.** [Run the test](phase-1.md). Steps 2–4 remain proposed. [Design direction](design.md) · [Control and tuning experiments](experiments.md)
+**Phases 1 and 2 playable.** [Launch](phase-1.md) · [Carve and release](phase-2.md). Steps 3 and 4 remain proposed. [Design direction](design.md) · [Control and tuning experiments](experiments.md)
 
 **One question** — Can I call my route before I launch from rest, then deliberately change it with a grapple and carry speed out of the turn?
 
 ## One room, two routes
 
-Start still at the near end of a long gray room. Give both side walls broad, uninterrupted stretches within grapple reach. Leave the center clear. Paint left and right bands on the far wall. Give the wall a vertical seam between the bands and put a few stripes along the room so the player can judge drift. All paint is a landmark. Nothing snaps to it.
+Start still at the near end of a 42 × 26 m gray room. The extra 6 m of length and 4 m of width give a turn more room to develop. Give both side walls broad, uninterrupted stretches within grapple reach. Leave the center clear. Paint left and right bands on the far wall. Give the wall a vertical seam between the bands and put a few stripes along the room so the player can judge drift. All paint is a landmark. Nothing snaps to it.
 
-For a left opening, attach to the left wall near 02 and the right wall near 06. Adjust the balance of the pulls and launch. Mirror the distances for the right route. In the proposed second phase, catch a side wall as you pass it and vary the release timing to change the finish.
+For a left opening, attach to the left wall near 02 and the right wall near 07. Adjust the balance of the pulls and launch. Mirror the distances for the right route. In Phase 2, catch a side wall as you pass it and vary the release timing to change the finish.
 
 ## Playable sequence
 

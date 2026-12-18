@@ -5,6 +5,7 @@ const INK := Color("0d1822ed")
 const CHALK := Color("f2f8fb")
 const SOFT := Color("b3c7d5")
 const BEAM := Color("ceff67")
+const ARC := Color("e6a8ff")
 const LINES := [Color("55e5fb"), Color("ffb45d")]
 @export_range(0.2, 1.0, 0.05) var map_opacity: float = 0.9
 var lab
@@ -58,7 +59,13 @@ func _draw() -> void:
 	var end: Vector2 = lab.forecast()
 	var target: Vector3 = lab.aim_point()
 	var show_path: bool = v.length() > motion.stop_speed
-	if still or lab.pull != null:
+	var arc := PackedVector2Array()
+	if lab.sling.swinging():
+		if lab.swing.show_arc:
+			arc = lab.swing.forecast(motion, lab.sling)
+			_ground_path(arc, ARC, false)
+		_ground_path(PackedVector2Array([motion.point, end]), BEAM, true)
+	if still or lab.pull != null or lab.sling.swinging():
 		for i in 2:
 			var line = lab.sling.lines[i]
 			if line.attached:
@@ -66,7 +73,7 @@ func _draw() -> void:
 	if show_path:
 		_laser(end)
 	_reticle(not still or target.is_finite())
-	_map(end, show_path, target)
+	_map(end, show_path, target, arc)
 	_heading(v.length(), still)
 	for i in 2:
 		_line_meter(i, still)
@@ -83,17 +90,20 @@ func _heading(speed: float, still: bool) -> void:
 	_panel(Vector2(26, 24), 204, 68, INK)
 	for x in [43, 50, 57]:
 		draw_line(Vector2(x, 54), Vector2(x + 7, 38), BEAM, 4.0, true)
-	_label("LAUNCH LAB   /   01", Vector2(77, 53), 15, CHALK)
+	_label("CARVE LAB   /   02", Vector2(77, 53), 15, CHALK)
 	_label(reset, Vector2(44, 79), 13, SOFT)
 	var origin := Vector2(size.x - 185, 250)
 	_panel(origin, 159, 36, INK)
 	var readout := "EXIT" if still else ("PULL" if lab.pull != null else "GLIDE")
+	if lab.sling.swinging():
+		readout = "CARVE"
+		_swing_key()
 	_label(readout, origin + Vector2(12, 23), 13, SOFT)
 	_label("%04.1f" % speed, origin + Vector2(65, 25), 20, BEAM)
 	_label("m/s", origin + Vector2(125, 23), 13, CHALK)
 
 
-func _map(end: Vector2, show_path: bool, target: Vector3) -> void:
+func _map(end: Vector2, show_path: bool, target: Vector3, arc: PackedVector2Array) -> void:
 	var pos := Vector2(size.x - 185, 24)
 	var dimensions: Vector3 = lab.chamber.dimensions
 	var extent := Vector2(dimensions.x, dimensions.z)
@@ -110,7 +120,11 @@ func _map(end: Vector2, show_path: bool, target: Vector3) -> void:
 			var x := center.x + (2 * i - 1) * box.size.x * 0.245
 			var span := box.size.x * 0.132
 			draw_line(Vector2(x - span, y), Vector2(x + span, y), LINES[i], 4)
-	if target.is_finite() and lab.at_rest() and not lab.sling.braced():
+	if (
+		target.is_finite()
+		and lab.pull == null
+		and not (lab.sling.lines[0].attached and lab.sling.lines[1].attached)
+	):
 		var aim := base + _overhead(FloorPlane.project(target)) * factor
 		draw_dashed_line(player, aim, Color(CHALK, 0.64), 1.2, 3.5)
 		draw_circle(aim, 3.5, CHALK, false, 1.3, true)
@@ -130,7 +144,16 @@ func _map(end: Vector2, show_path: bool, target: Vector3) -> void:
 				route.append(base + _overhead(path.positions[i]) * factor)
 			route.append(base + _overhead(path.positions[-1]) * factor)
 		route.append(endpoint)
-		draw_polyline(route, BEAM, 2.3, true)
+		if arc.size() > 1:
+			var trail := PackedVector2Array()
+			for point in arc:
+				trail.append(base + _overhead(point) * factor)
+			draw_polyline(trail, ARC, 2.5, true)
+			draw_circle(trail[-1], 3.0, ARC, true, -1, true)
+		if lab.sling.swinging():
+			draw_dashed_line(player, endpoint, BEAM, 2.0, 5.0)
+		else:
+			draw_polyline(route, BEAM, 2.3, true)
 		draw_circle(endpoint, 4.5, BEAM, false, 1.7, true)
 	var facing := _overhead(FloorPlane.project(-lab.view.basis.z)).normalized()
 	var wing := facing.orthogonal() * 4.5
@@ -196,8 +219,9 @@ func _laser(end: Vector2) -> void:
 	var hit: Vector2 = lab.view.unproject_position(world) if in_view else _edge_point(world)
 	if in_view:
 		var p := Vector2(size.x * 0.5, size.y - 104)
-		draw_line(p, hit, Color("18250799"), 5.0, true)
-		draw_line(p, hit, BEAM, 2.3, true)
+		if not lab.sling.swinging():
+			draw_line(p, hit, Color("18250799"), 5.0, true)
+			draw_line(p, hit, BEAM, 2.3, true)
 		for radius in [19.0, 22.0]:
 			draw_circle(hit, radius, INK, false, 2.5, true)
 		draw_circle(hit, 20.5, BEAM, false, 2.5, true)
@@ -229,6 +253,10 @@ func _line_meter(index: int, still: bool) -> void:
 			status = "LOADING" if line.down and not line.firing else "BRACED"
 			if line.tension >= 1.0:
 				status = "FULL"
+	if lab.sling.swinging() and line.attached:
+		status = "TAUT" if line.tension > 0.001 else "SLACK"
+		if line.reeling:
+			status = "REELING" if line.tension < lab.swing.reel_stall_load else "AT LIMIT"
 	if lab.pull != null:
 		status = "PULLING" if line.tension > 0.001 else "SLACK"
 	var keybox := Rect2(p + Vector2(15, 13), Vector2(61, 34))
@@ -239,11 +267,16 @@ func _line_meter(index: int, still: bool) -> void:
 		_label("%.1f m" % lab.sling.cable_length(index), p + Vector2(89, 46), 14, SOFT)
 	else:
 		_label(status, p + Vector2(89, 36), 16, CHALK)
-	_label("%d%%" % roundi(line.tension * 100), p + Vector2(233, 36), 15, color, true)
+	var meter: float = line.tension
+	var value := "%d%%" % roundi(meter * 100)
+	if lab.sling.swinging() and line.attached:
+		value = "%.1f kN" % (meter * lab.sling.full_tension_n / 1000.0)
+		meter /= lab.swing.reel_stall_load
+	_label(value, p + Vector2(227, 36), 14, color, true)
 	for tick in 20:
 		var bar := Rect2(p + Vector2(16 + tick * 12.2, 55), Vector2(10, 7))
 		draw_rect(bar, Color("465362"))
-		bar.size.x *= clampf(line.tension * 20.0 - tick, 0, 1)
+		bar.size.x *= clampf(meter * 20.0 - tick, 0, 1)
 		if bar.size.x > 0:
 			draw_rect(bar, color)
 
@@ -261,9 +294,21 @@ func _prompt(still: bool, valid: bool, speed: float) -> void:
 	if lab.pull != null:
 		title = "LAUNCHING"
 		tip = "Cables releasing"
+	elif sling.swinging():
+		var which := left if sling.lines[0].attached else right
+		if sling.lines[0].attached and sling.lines[1].attached:
+			which = "Either trigger" if mode == 0 else "Either line"
+		title = (
+			"CARVING" if sling.lines[0].tension + sling.lines[1].tension > 0.001 else "LINE SLACK"
+		)
+		if sling.lines[0].reeling or sling.lines[1].reeling:
+			title = "REELING"
+		tip = which + "    /    Hold to reel    /    Tap to detach"
 	elif not still:
 		title = "COASTING"
-		tip = "Look freely    /    Relaunch at rest"
+		if lab.release_speed > 0:
+			title = "CATCH %.1f    /    EXIT %.1f m/s" % [lab.catch_speed, lab.release_speed]
+		tip = "Aim and tap " + left + " or " + right + " to catch a surface"
 	elif lab.controls.desktop and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		title = "MOUSE FREE"
 		tip = "Click to capture"
@@ -303,3 +348,43 @@ func _prompt(still: bool, valid: bool, speed: float) -> void:
 	_panel(center - Vector2(width * 0.5, 38), width, 76, INK)
 	_label(title, center - Vector2(0, 3), 19, BEAM if ready else CHALK, true)
 	_label(tip, center + Vector2(0, 22), 15, SOFT, true)
+
+
+func _swing_key() -> void:
+	var pos := Vector2(26, 98)
+	var both: bool = lab.sling.lines[0].attached and lab.sling.lines[1].attached
+	_panel(pos, 204, 93, INK)
+	_label("CATCH    %.1f m/s" % lab.catch_speed, pos + Vector2(17, 24), 15, CHALK)
+	if lab.swing.show_arc:
+		draw_line(pos + Vector2(17, 46), pos + Vector2(58, 46), ARC, 3, true)
+		_label("Stay attached", pos + Vector2(69, 51), 14, CHALK)
+	draw_dashed_line(pos + Vector2(17, 71), pos + Vector2(58, 71), BEAM, 2.5, 6)
+	_label("Release both" if both else "Release now", pos + Vector2(69, 76), 14, CHALK)
+
+
+## Project the actual floor path below the player, clipping each segment at the eye.
+func _ground_path(points: PackedVector2Array, color: Color, dashed: bool) -> void:
+	var camera: Camera3D = lab.view
+	for i in range(1, points.size()):
+		var a := FloorPlane.world_at(points[i - 1], 0.08)
+		var b := FloorPlane.world_at(points[i], 0.08)
+		var da := -camera.to_local(a).z
+		var db := -camera.to_local(b).z
+		if maxf(da, db) < 0.35:
+			continue
+		if da < 0.35:
+			a = a.lerp(b, (0.35 - da) / (db - da))
+		elif db < 0.35:
+			b = b.lerp(a, (0.35 - db) / (da - db))
+		var u := camera.unproject_position(a)
+		var v := camera.unproject_position(b)
+		if u.distance_squared_to(v) < 0.001:
+			continue
+		if dashed:
+			draw_dashed_line(u, v, INK, 5, 12)
+			draw_dashed_line(u, v, color, 2.6, 12)
+		else:
+			draw_line(u, v, Color(INK, 0.72), 6.0, true)
+			draw_line(u, v, color, 3.3, true)
+			if i == points.size() - 1:
+				draw_circle(v, 5.0, color, true, -1, true)

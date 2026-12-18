@@ -1,5 +1,5 @@
 extends Node
-## Both triggers run the same rules. Bracing and impulse never depend on spawn.
+## Both triggers run the same rules. A flying line can never arm a standstill launch.
 signal launched(path)
 signal latched(index: int)
 signal dropped(index: int)
@@ -23,12 +23,15 @@ class Line:
 	var attached := false
 	var anchor := Vector3.ZERO
 	var tension := 0.0
+	var rest_length := 0.0
+	var reeling := false
 	var down := false
 	var firing := false
 	var elapsed := 0.0
 
 
 var lines: Array[Line] = [Line.new(), Line.new()]
+var in_flight := false
 var pending := -1
 var time_left := 0.0
 var origin := Vector3.ZERO
@@ -38,6 +41,7 @@ var _key: Array = []
 
 
 func reset() -> void:
+	in_flight = false
 	lines = [Line.new(), Line.new()]
 	pending = -1
 	time_left = 0.0
@@ -46,13 +50,28 @@ func reset() -> void:
 func cancel_inputs() -> void:
 	pending = -1
 	for line in lines:
+		line.reeling = false
 		line.down = false
 		line.firing = false
 		line.elapsed = 0.0
 
 
+func set_flight(moving: bool) -> void:
+	if moving == in_flight:
+		return
+	in_flight = moving
+	cancel_inputs()
+	# A glide that runs out of speed leaves any anchors set but uncharged.
+	for line in lines:
+		line.tension = 0.0
+
+
+func swinging() -> bool:
+	return in_flight and (lines[0].attached or lines[1].attached)
+
+
 func braced() -> bool:
-	return lines[0].attached and lines[1].attached
+	return not in_flight and lines[0].attached and lines[1].attached
 
 
 func ready_pair() -> bool:
@@ -101,6 +120,7 @@ func press(index: int, hit: Vector3) -> void:
 	if line.firing and hit.is_finite():
 		line.attached = true
 		line.anchor = hit
+		line.rest_length = origin.distance_to(hit)
 		latched.emit(index)
 
 
@@ -109,6 +129,7 @@ func release(index: int) -> void:
 	if not line.down:
 		return
 	line.down = false
+	line.reeling = false
 	if line.firing or line.elapsed >= hold_seconds:
 		return
 	if not ready_pair():
@@ -129,7 +150,8 @@ func release(index: int) -> void:
 func _detach(index: int) -> void:
 	pending = -1
 	lines[index] = Line.new()
-	lines[1 - index].tension = 0.0
+	if not in_flight:
+		lines[1 - index].tension = 0.0
 	dropped.emit(index)
 
 
@@ -143,6 +165,9 @@ func step(delta: float) -> void:
 		if not line.down:
 			continue
 		line.elapsed += delta
+		if in_flight:
+			line.reeling = line.attached and not line.firing and line.elapsed >= hold_seconds
+			continue
 		if line.firing or not braced() or line.elapsed <= hold_seconds:
 			continue
 		var was_full := line.tension >= 1.0
