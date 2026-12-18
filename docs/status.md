@@ -16,4 +16,6 @@
 
 ## Audit
 
-The last full review covered [0ab76cf](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/commit/0ab76cfc8f8d93ecf203b7dac2a00d1e4738ebee). The move to main triggers a new milestone review of both projects, local links, dependencies, controls and distribution files. Review affected docs and dependencies every commit. Repeat the full audit after 20 commits or at the next major milestone, whichever comes first.
+Last full review covered [3799ddf](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/commit/3799ddf4734428610b2c1926aab9365e4bde4312), 10 commits after [0ab76cf](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/commit/0ab76cfc8f8d93ecf203b7dac2a00d1e4738ebee). The promotion to main triggered the milestone review. Godot 4.8 passed 339 checks in the active project, a fresh extraction and a merged 2.3 install. The archived original matched the previous main tree and passed its 1,143 checks. The review also covered local links, scene dependencies, UIDs, ZIP contents and rendered HUD states.
+
+The 2.4 distribution commit is the first since the audit. Count with `git rev-list --count 3799ddf..HEAD`. Review affected docs and dependencies every commit. Repeat the full audit after 20 commits or at the next major milestone, whichever comes first.
