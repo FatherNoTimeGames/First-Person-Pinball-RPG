@@ -24,25 +24,29 @@ func at_rest() -> bool:
 	return velocity == Vector2.ZERO
 
 
-func _wall_distances(direction: Vector2) -> Vector2:
+func _wall_distances(direction: Vector2, at: Vector2) -> Vector2:
 	var d := Vector2(INF, INF)
 	for axis in 2:
 		var component := direction[axis]
 		if component > 0.000001:
-			d[axis] = (bounds.end[axis] - point[axis]) / component
+			d[axis] = (bounds.end[axis] - at[axis]) / component
 		elif component < -0.000001:
-			d[axis] = (bounds.position[axis] - point[axis]) / component
+			d[axis] = (bounds.position[axis] - at[axis]) / component
 	return d
 
 
 ## Stop at the first impact OR the actual stopping point for a weak shot.
 func forecast(v: Vector2) -> Vector2:
+	return forecast_from(point, v)
+
+
+func forecast_from(at: Vector2, v: Vector2) -> Vector2:
 	if v.length() <= stop_speed:
-		return point
+		return at
 	var direction := v.normalized()
-	var hit := _wall_distances(direction)
+	var hit := _wall_distances(direction, at)
 	var runout := (v.length_squared() - stop_speed * stop_speed) / (2.0 * drag)
-	return point + direction * minf(runout, minf(hit.x, hit.y))
+	return at + direction * minf(runout, minf(hit.x, hit.y))
 
 
 func step(delta: float) -> void:
@@ -55,7 +59,7 @@ func step(delta: float) -> void:
 		var direction := velocity / speed
 		var dt := minf(remaining, (speed - stop_speed) / drag)
 		var run := dt * (speed - 0.5 * drag * dt)
-		var hit := _wall_distances(direction)
+		var hit := _wall_distances(direction, point)
 		var distance := minf(hit.x, hit.y)
 		point = (point + direction * minf(run, distance)).clamp(bounds.position, bounds.end)
 		if distance > run:

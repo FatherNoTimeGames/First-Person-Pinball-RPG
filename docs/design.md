@@ -8,7 +8,7 @@ Look across the room while drifting past a wall. Catch it a little behind you. F
 
 **Confirmed** for the first prototype
 
-- Play in first person in a 3D room. Skate on the floor. Movement, launch forces and collisions stay horizontal so the player can drift forward, backward and sideways without gaining or losing height. Eye height stays fixed even while looking up or down. Gentle drag brings an unpowered glide to rest anywhere.
+- Play in first person in a 3D room. Skate on the floor. Movement, launch velocity and rebounds stay horizontal so the player can drift forward, backward and sideways without gaining or losing height. Eye height stays fixed even while looking up or down. Gentle drag brings an unpowered glide to rest anywhere.
 - Start still at one end. Choose two points, load the lines, see where they will send you and release. Offer multiple viable openings. Use the very same standstill slingshot after coming to rest elsewhere. No rail, cinematic or preset direction.
 - Every reachable surface accepts a grapple. Geometry stays fixed. Enemies are the only moving anchors. The grapple steers movement. There are no traditional flippers or player firearms.
 - Latch distance, incoming speed and approach angle shape the turn. Give a normal catch a little stretch, with more available for a deliberate launch. The catch should settle quickly enough to plan the exit.
@@ -16,7 +16,7 @@ Look across the room while drifting past a wall. Catch it a little behind you. F
 
 **Provisional** · A passive fixed cable can bend a glide in zero gravity but supplies no sustained speed gain. Test a tunable push along the existing arc while the line is taut. Compare with the push off. Check for endless acceleration and unwanted wobble.
 
-**Confirmed for Phase 1** · Use the [two-trigger standstill trial](experiments.md) so both hands keep their existing line controls. The same launch must work anywhere. The release timing, wall rebound, amount of stretch and source of extra swing speed need playtesting.
+**Confirmed for Phase 1** · Use the [two-trigger standstill trial](experiments.md) so both hands keep their existing line controls. The same launch must work anywhere. Anchor distance and tension both affect speed. The lines pull at their actual angles so a steep tether contributes less horizontal force at the same tension. The release timing, wall rebound, amount of stretch and source of extra swing speed need playtesting.
 
 ## Controller and view
 

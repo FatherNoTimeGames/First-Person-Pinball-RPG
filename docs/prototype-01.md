@@ -8,7 +8,7 @@
 
 Start still at the near end of a long gray room. Give both side walls broad, uninterrupted stretches within grapple reach. Leave the center clear. Paint left and right bands on the far wall. Give the wall a vertical seam between the bands and put a few stripes along the room so the player can judge drift. All paint is a landmark. Nothing snaps to it.
 
-For a left opening, attach to the left wall about halfway down the room and the right wall near the far end. Adjust the balance of the pulls and launch. Mirror the distances for the right route. In the proposed second phase, catch a side wall as you pass it and vary the release timing to change the finish.
+For a left opening, attach to the left wall near 02 and the right wall near 06. Adjust the balance of the pulls and launch. Mirror the distances for the right route. In the proposed second phase, catch a side wall as you pass it and vary the release timing to change the finish.
 
 ## Playable sequence
 

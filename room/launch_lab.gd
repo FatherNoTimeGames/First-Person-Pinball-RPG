@@ -1,9 +1,12 @@
 extends Node3D
 ## Phase 1 coordinator. Input, planar motion, cable state and presentation stay separate.
+const ElasticLaunch = preload("res://player/elastic_launch.gd")
 const FloorPlane = preload("res://player/floor_plane.gd")
 @export_range(0.5, 3.0, 0.05) var eye_height: float = 1.65
 @export var start := Vector2(3.0, 0.0)
 var impacts := 0
+var pull: ElasticLaunch
+var pull_time := 0.0
 
 @onready var chamber = $Chamber
 @onready var glide = $Glide
@@ -28,9 +31,11 @@ func _ready() -> void:
 
 
 func reset_room() -> void:
+	pull = null
+	pull_time = 0.0
 	sling.reset()
 	glide.reset(chamber.dimensions.z, chamber.dimensions.x, start)
-	sling.origin = glide.point
+	sling.bounds = glide.bounds
 	controls.angles = Vector2.ZERO
 	impacts = 0
 	_place_view()
@@ -38,7 +43,7 @@ func reset_room() -> void:
 
 
 func _trigger(index: int, down: bool) -> void:
-	if not glide.at_rest():
+	if not at_rest():
 		return  # The swing while moving belongs to Phase 2.
 	if down:
 		_place_view()
@@ -51,9 +56,21 @@ func aim_point() -> Vector3:
 	return chamber.hit(view.position, -view.basis.z)
 
 
-func _launch(v: Vector2) -> void:
+func at_rest() -> bool:
+	return pull == null and glide.at_rest()
+
+
+func forecast() -> Vector2:
+	if pull == null and not glide.at_rest():
+		return glide.forecast(glide.velocity)
+	var path: ElasticLaunch = pull if pull != null else sling.solution()
+	return glide.forecast_from(path.positions[-1], path.velocities[-1])
+
+
+func _launch(path: ElasticLaunch) -> void:
 	impacts = 0
-	glide.velocity = v
+	pull = path
+	pull_time = 0.0
 	feedback.launch()
 	hud.notify("RELEASE")
 
@@ -66,12 +83,26 @@ func _rebound() -> void:
 
 func _physics_process(delta: float) -> void:
 	controls.step(delta)
-	sling.step(delta)
-	glide.step(delta)
-	sling.origin = glide.point
+	var remaining := delta
+	if pull != null:
+		var dt := minf(remaining, pull.duration() - pull_time)
+		pull_time += dt
+		remaining -= dt
+		glide.point = pull.sample(pull.positions, pull_time)
+		glide.velocity = pull.sample(pull.velocities, pull_time)
+		var tension := pull.sample(pull.loads, pull_time)
+		for i in 2:
+			sling.lines[i].tension = tension[i]
+		if pull_time >= pull.duration():
+			sling.reset()
+			pull = null
+	else:
+		sling.step(delta)
+	glide.step(remaining)
 	_place_view()
 
 
 func _place_view() -> void:
 	view.position = FloorPlane.world_at(glide.point, eye_height)
+	sling.origin = view.position
 	view.rotation_degrees = Vector3(controls.angles.x, controls.angles.y, 0)

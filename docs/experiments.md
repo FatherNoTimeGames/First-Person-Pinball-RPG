@@ -12,19 +12,25 @@ At rest, dropping two cables before they have done any work leaves the player at
 
 1. Set each line independently. For this trial a held firing press only fires. Let it up and hold again to reel. This leaves time to aim the second shot.
 2. At rest with both lines set, brace automatically. Hold either trigger to reel against the brace and load that side. Release it to stop reeling and keep the line attached. Loading the other side changes the forecast. Show the two loads separately.
-3. With both lines loaded, try tapping both triggers together. Use their combined pull to give one launch impulse and clear both lines together. The laser shows that same result before the taps. A weak pull previews a short glide. If the pulls almost cancel, keep the brace until the player adjusts. Never substitute camera forward.
+3. With both lines loaded, try tapping both triggers together. Release the brace and let the two lines accelerate the player before they detach together. The laser shows that same result before the taps. A weak pull previews a short glide. If the pulls almost cancel, keep the brace until the player adjusts. Never substitute camera forward.
 4. Outside this loaded state, ordinary taps stay independent. During loading, try a lone tap to drop that line and cancel the brace safely. Check that the other stays attached and a slightly staggered pair of taps does not spoil a launch.
 
 **Why start here?** Both trigger releases still stop reeling. The player can pause to read the laser. The cost is distinguishing a paired tap from two separate actions. Keep any timing allowance local to the braced state so an ordinary swing exit stays responsive.
 
-**Alternatives if it fails**
+**Alternative if it fails**
 
 - If paired taps are awkward, try releasing both triggers after a deliberate two-line hold. This is one continuous gesture but risks launching when the player meant to stop reeling. Test asymmetric loading and partial release before adopting it.
-- If an instant launch feels disconnected from the cables, release the brace first. Let the stretched lines accelerate the player, then shed both together. The catch becomes visible, but unequal lines can curve the launch and make the forecast harder to match. Keep the input unchanged for this comparison.
+## How the launch works
+
+**Confirmed direction** · Distance and tension both matter. **Provisional model** · Each line behaves like an elastic cable. The [launch simulation](../player/elastic_launch.gd) measures the full three-dimensional distance from the player to each anchor. Loading shortens the unstretched length. At equal tension a longer cable stretches farther, stores more energy and can pull over a longer distance.
+
+For a stretched length `d`, loaded force `F` and axial rigidity `EA`, the unstretched length is `L = d / (1 + F / EA)`. The initial stored energy is `F × (d − L) / 2`. During the pull the current tension is `max(0, EA × (current length / L − 1))`. The two forces point toward their individual anchors. Only their horizontal sum accelerates the player. Equal opposing pulls can cancel even with substantial energy stored.
+
+The launch preview and the release use the same sampled path. Drop both lines when they stop adding speed or on wall contact, with a two-second simulation limit. A cable that goes slack contributes zero force. The player coasts from the release point and drag then applies. This first test uses ideal massless cables, fixed height and no damping during the pull. Material properties, player mass and the automatic release timing are tuning choices.
 
 ## Read the motion
 
-- **Horizontal aim projection.** Keep the grapple attached to the point under the reticle. Project the pull onto the floor before normalizing it. Looking higher or lower along the same heading changes the anchor but preserves the launch direction and strength. Phase 1 ignores anchors within 5 cm horizontally of the player, where a nearly straight up or down shot has no clear horizontal direction. This cutoff is provisional.
+- **Horizontal aim projection.** Keep the grapple attached to the point under the reticle. Resolve each force in 3D before projecting it onto the floor. Looking higher or lower to choose a different anchor can change the pull. Looking away after latching leaves the shot unchanged. Phase 1 ignores anchors within 5 cm horizontally of the player, where a nearly straight up or down shot has no clear horizontal direction. This cutoff is provisional.
 - **Forecast.** Try a solid short arc for staying attached and a dashed tangent for letting go of all lines now. With two lines, label this as releasing both. Dropping just one can still leave a curved path. Stop at first contact and try an edge cue when travel leaves the screen. Compare with the travel laser alone.
 - **Side tugs.** Try a quarter-turn left or right relative to travel across the floor. Predict the side before pressing, then repeat after a rebound and a view turn. Test a nearby clear surface first. Compare a short tug with a longer, softer reach. Watch for a sharp kick at the start of a hold. Try no tug near zero speed before borrowing the last heading.
 

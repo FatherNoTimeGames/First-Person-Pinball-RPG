@@ -30,6 +30,7 @@ func _run() -> void:
 	_loading()
 	_routes()
 	_floor_skating()
+	_elasticity()
 	_inputs()
 	_sweep()
 	print("Phase 1  |  %d checks  |  %d failures" % [checks, failures])
@@ -88,7 +89,7 @@ func _aim(pitch: float, yaw: float = 0.0) -> void:
 
 
 func _set_pair(side: int, first: int = 0) -> void:
-	_aim(0, -36 * side)
+	_aim(0, -55 * side)
 	_tap(first)
 	_aim(0, 20 * side)
 	_tap(1 - first)
@@ -182,9 +183,15 @@ func _routes() -> void:
 			_set_pair(side, first)
 			_hold(1.5)
 			var v: Vector2 = lab.sling.prediction()
-			var expected: Vector2 = lab.glide.forecast(v)
+			var expected: Vector2 = lab.forecast()
 			_aim(7, 125)
 			_pair(0.12)
+			_check(
+				lab.pull != null and lab.glide.velocity == Vector2.ZERO, "release starts from rest"
+			)
+			if lab.pull == null:
+				continue
+			lab._physics_process(lab.pull.duration())
 			_check(
 				(
 					lab.glide.velocity.is_equal_approx(v)
@@ -236,14 +243,14 @@ func _routes() -> void:
 			_hold(1.5)
 			_pair()
 			_check(
-				lab.glide.velocity.x < -10.0 and lab.glide.point == rest,
+				lab.pull != null and lab.pull.velocities[-1].x < -10.0 and lab.glide.point == rest,
 				"same slingshot relaunches from new position"
 			)
 			print("Route ", side, "  first trigger ", first, "  hit ", first_hit, "  rest ", rest)
 	lab.reset_room()
 	_set_pair(1)
 	_hold(0.57)
-	var short: Vector2 = lab.glide.forecast(lab.sling.prediction())
+	var short: Vector2 = lab.forecast()
 	_pair()
 	lab._physics_process(5.0)
 	_check(
@@ -265,7 +272,7 @@ func _floor_skating() -> void:
 	_hold(1.5)
 	var expected: Vector2 = lab.sling.prediction()
 	lab.reset_room()
-	_aim(70, -36)
+	_aim(70, -55)
 	_tap(0)
 	_aim(-57, 20)
 	_tap(1)
@@ -273,8 +280,8 @@ func _floor_skating() -> void:
 	_check(is_equal_approx(lab.sling.lines[0].anchor.y, lab.chamber.dimensions.y), "ceiling latch")
 	_check(is_zero_approx(lab.sling.lines[1].anchor.y), "floor latch")
 	_check(
-		lab.sling.prediction().is_equal_approx(expected),
-		"pitch never redirects a horizontal launch"
+		lab.sling.prediction().length() < expected.length(),
+		"steep cables deliver less horizontal speed than the reference route"
 	)
 	_pair()
 	var flat := true
@@ -287,8 +294,8 @@ func _floor_skating() -> void:
 			and Vector2(-pos.z, pos.x).is_equal_approx(lab.glide.point)
 		)
 	_check(
-		flat and lab.impacts > 0 and lab.glide.at_rest(),
-		"fixed height from steep launch through bounce to rest"
+		flat and lab.impacts == 0 and lab.at_rest(),
+		"fixed height from steep launch through the predicted short glide"
 	)
 	_aim(0, -90)
 	_tap(0)
@@ -297,11 +304,18 @@ func _floor_skating() -> void:
 	_hold(1.5)
 	_pair()
 	_check(
-		absf(lab.glide.velocity.x) < 0.0001 and lab.glide.velocity.y > 27.9,
+		(
+			lab.pull != null
+			and absf(lab.pull.velocities[-1].x) < 0.0001
+			and lab.pull.velocities[-1].y > 1
+		),
 		"pure sideways relaunch"
 	)
 	var down_room: float = lab.glide.point.x
-	lab._physics_process(0.3)
+	for tick in 600:
+		lab._physics_process(DT)
+		if lab.impacts > 0 or lab.at_rest():
+			break
 	_check(
 		(
 			lab.impacts == 1
@@ -314,6 +328,107 @@ func _floor_skating() -> void:
 	_check(
 		is_equal_approx(first_hit.y, lab.chamber.dimensions.x * 0.5 - lab.glide.body_radius),
 		"lateral bound uses width, not room height"
+	)
+	lab.reset_room()
+
+
+func _symmetric_trial(angle: float, tension: float, pitch := 0.0) -> float:
+	lab.reset_room()
+	_aim(pitch, angle)
+	_tap(0)
+	_aim(pitch, -angle)
+	_tap(1)
+	_hold(lab.sling.hold_seconds + tension * lab.sling.full_load_seconds)
+	var path = lab.sling.solution()
+	var predicted: Vector2 = lab.sling.prediction()
+	var stop: Vector2 = lab.forecast()
+	var length: float = lab.sling.cable_length(0)
+	var peak_energy: float = 0.5 * lab.sling.player_mass_kg * predicted.length_squared()
+	_check(peak_energy <= 1.001 * path.energy_joules, "speed is bounded by stored energy")
+	_check(absf(predicted.y) < 0.001, "mirrored cables cancel lateral pull")
+	_pair()
+	_check(lab.pull == path, "release uses previewed trajectory")
+	if lab.pull == null:
+		return 0.0
+	var half: float = path.duration() * 0.5
+	lab._physics_process(half)
+	_check(
+		lab.glide.velocity.length() > 0.0 and lab.glide.velocity.length() < predicted.length(),
+		"finite acceleration"
+	)
+	lab._physics_process(half)
+	_check(
+		lab.pull == null and lab.glide.velocity.is_equal_approx(predicted),
+		"coast starts at predicted exit"
+	)
+	_check(
+		not lab.sling.braced() and lab.forecast().distance_to(stop) < 0.005,
+		"forecast includes powered travel"
+	)
+	print(
+		(
+			"Cable %.2f m  load %.0f%%  pitch %.1f  exit %.2f m/s"
+			% [length, 100 * tension, pitch, predicted.length()]
+		)
+	)
+	return predicted.length()
+
+
+func _elasticity() -> void:
+	var near_speed := _symmetric_trial(45.0, 1.0)
+	var far_speed := _symmetric_trial(30.0, 1.0)
+	var half_load := _symmetric_trial(30.0, 0.5)
+	_check(
+		far_speed > near_speed and far_speed > half_load, "distance and tension each affect speed"
+	)
+	var floor_speed := _symmetric_trial(10, 1.0, -30.0)
+	var ceiling_speed := _symmetric_trial(10, 1.0, 30.0)
+	_check(
+		ceiling_speed > floor_speed,
+		"longer ceiling shot beats short floor shot at matched absolute pitch"
+	)
+	# Hold angle, force and mass constant. In a straight release both ropes go slack.
+	# Doubling stretched span doubles available energy and multiplies speed by sqrt(2).
+	lab.reset_room()
+	var speeds: Array[float] = []
+	for span in [6.0, 12.0]:
+		for i in 2:
+			var hit: Vector3 = lab.view.position + Vector3.FORWARD * span
+			lab.sling.press(i, hit)
+			lab.sling.release(i)
+		_hold(1.5)
+		var solution = lab.sling.solution()
+		var energy: float = lab.sling.full_tension_n * span * 0.25 / 1.25
+		_check(absf(solution.energy_joules - energy) < 0.1, "independent stored energy check")
+		var speed: float = lab.sling.prediction().length()
+		speeds.append(speed)
+		_check(
+			absf(0.5 * lab.sling.player_mass_kg * speed * speed / energy - 1.0) < 0.001,
+			"spring work converts to kinetic energy"
+		)
+		lab.reset_room()
+	_check(
+		absf(speeds[1] / speeds[0] - sqrt(2.0)) < 0.001,
+		"same heading and tension isolate length effect"
+	)
+	# A high side anchor can drive the player into a wall before its spring is slack.
+	lab.glide.point = Vector2(20.0, lab.glide.bounds.end.y - 0.1)
+	lab._place_view()
+	for i in 2:
+		lab.sling.press(i, lab.view.position + Vector3(1, 3, 0))
+		lab.sling.release(i)
+	_hold(1.5)
+	var wall: Vector2 = lab.forecast()
+	_pair()
+	lab._physics_process(0.5)
+	_check(
+		(
+			lab.impacts == 1
+			and first_hit.distance_to(wall) < 0.001
+			and velocity_after_hit.y < 0
+			and lab.glide.point.y < wall.y
+		),
+		"first contact interrupts the powered pull"
 	)
 	lab.reset_room()
 
@@ -346,7 +461,7 @@ func _inputs() -> void:
 				lab.controls._input(touch)
 			if pressed and gesture == 1:
 				lab._physics_process(1.5)
-	_check(not lab.glide.at_rest(), "multi-touch latch, load and launch")
+	_check(not lab.at_rest(), "multi-touch latch, load and launch")
 	for pressed in [true, false]:
 		var b := InputEventJoypadButton.new()
 		b.button_index = JOY_BUTTON_Y

@@ -1,17 +1,20 @@
 extends Node
 ## Both triggers run the same rules. Bracing and impulse never depend on spawn.
-signal launched(velocity: Vector2)
+signal launched(path)
 signal latched(index: int)
 signal dropped(index: int)
 signal loaded(index: int)
 
-const FloorPlane = preload("res://player/floor_plane.gd")
+const ElasticLaunch = preload("res://player/elastic_launch.gd")
 @export_group("Controls")
 @export_range(0.08, 0.5, 0.01) var hold_seconds: float = 0.21
 @export_range(0.04, 0.35, 0.01) var pair_window: float = 0.17
 @export_group("Tension")
 @export_range(0.2, 3.0, 0.05) var full_load_seconds: float = 1.0
-@export_range(2.0, 35.0, 0.5) var speed_per_line: float = 14.0
+@export_range(20.0, 200.0, 1.0) var player_mass_kg: float = 80.0
+@export_range(500, 10000, 50) var full_tension_n: float = 4800.0
+## Stretch relative to unstretched length when the meter reads 100%.
+@export_range(0.02, 0.8, 0.01) var strain_at_full_load: float = 0.25
 @export_range(0.01, 0.3, 0.01) var minimum_load: float = 0.06
 @export_range(0.1, 4.0, 0.1) var minimum_speed: float = 1.0
 
@@ -28,7 +31,10 @@ class Line:
 var lines: Array[Line] = [Line.new(), Line.new()]
 var pending := -1
 var time_left := 0.0
-var origin := Vector2.ZERO
+var origin := Vector3.ZERO
+var bounds: Rect2
+var _solution: ElasticLaunch
+var _key: Array = []
 
 
 func reset() -> void:
@@ -53,13 +59,34 @@ func ready_pair() -> bool:
 	return braced() and lines[0].tension >= minimum_load and lines[1].tension >= minimum_load
 
 
+func cable_length(index: int) -> float:
+	var line := lines[index]
+	return origin.distance_to(line.anchor) if line.attached else 0.0
+
+
+func solution() -> ElasticLaunch:
+	# Only a different brace or different physics tuning warrants another solve.
+	var key := [
+		origin,
+		bounds,
+		player_mass_kg,
+		full_tension_n,
+		strain_at_full_load,
+		lines[0].anchor,
+		lines[0].tension,
+		lines[1].anchor,
+		lines[1].tension
+	]
+	if key != _key:
+		_key = key
+		_solution = ElasticLaunch.new(
+			origin, lines, bounds, player_mass_kg, full_tension_n, strain_at_full_load
+		)
+	return _solution
+
+
 func prediction() -> Vector2:
-	var v := Vector2.ZERO
-	for line in lines:
-		if line.attached:
-			var target := FloorPlane.project(line.anchor)
-			v += (target - origin).normalized() * line.tension * speed_per_line
-	return v
+	return solution().velocities[-1]
 
 
 func press(index: int, hit: Vector3) -> void:
@@ -88,10 +115,10 @@ func release(index: int) -> void:
 		_detach(index)
 	elif pending == 1 - index:
 		pending = -1
-		var launch := prediction()
+		var launch := solution()
 		# Keep a cancelled pair attached so the player can adjust or replace an anchor.
-		if launch.length() >= minimum_speed:
-			reset()
+		if launch.velocities[-1].length() >= minimum_speed:
+			cancel_inputs()
 			launched.emit(launch)
 	else:
 		# Only a loaded brace delays a lone detach for the second tap.

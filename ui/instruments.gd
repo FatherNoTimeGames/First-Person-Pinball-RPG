@@ -53,12 +53,12 @@ func _draw() -> void:
 	if not lab or not lab.is_node_ready():
 		return
 	var motion = lab.glide
-	var still: bool = motion.at_rest()
+	var still: bool = lab.at_rest()
 	var v: Vector2 = lab.sling.prediction() if still else motion.velocity
-	var end: Vector2 = motion.forecast(v)
+	var end: Vector2 = lab.forecast()
 	var target: Vector3 = lab.aim_point()
 	var show_path: bool = v.length() > motion.stop_speed
-	if still:
+	if still or lab.pull != null:
 		for i in 2:
 			var line = lab.sling.lines[i]
 			if line.attached:
@@ -87,7 +87,8 @@ func _heading(speed: float, still: bool) -> void:
 	_label(reset, Vector2(44, 79), 13, SOFT)
 	var origin := Vector2(size.x - 185, 250)
 	_panel(origin, 159, 36, INK)
-	_label("EXIT" if still else "GLIDE", origin + Vector2(12, 23), 13, SOFT)
+	var readout := "EXIT" if still else ("PULL" if lab.pull != null else "GLIDE")
+	_label(readout, origin + Vector2(12, 23), 13, SOFT)
 	_label("%04.1f" % speed, origin + Vector2(65, 25), 20, BEAM)
 	_label("m/s", origin + Vector2(125, 23), 13, CHALK)
 
@@ -109,7 +110,7 @@ func _map(end: Vector2, show_path: bool, target: Vector3) -> void:
 			var x := center.x + (2 * i - 1) * box.size.x * 0.245
 			var span := box.size.x * 0.132
 			draw_line(Vector2(x - span, y), Vector2(x + span, y), LINES[i], 4)
-	if target.is_finite() and lab.glide.at_rest() and not lab.sling.braced():
+	if target.is_finite() and lab.at_rest() and not lab.sling.braced():
 		var aim := base + _overhead(FloorPlane.project(target)) * factor
 		draw_dashed_line(player, aim, Color(CHALK, 0.64), 1.2, 3.5)
 		draw_circle(aim, 3.5, CHALK, false, 1.3, true)
@@ -121,7 +122,15 @@ func _map(end: Vector2, show_path: bool, target: Vector3) -> void:
 			draw_circle(anchor, 3.5, LINES[i], true, -1, true)
 	if show_path:
 		var endpoint := base + _overhead(end) * factor
-		draw_line(player, endpoint, BEAM, 2.3, true)
+		var route := PackedVector2Array([player])
+		if lab.pull != null or lab.at_rest():
+			var path = lab.pull if lab.pull != null else lab.sling.solution()
+			var first := 0 if lab.pull == null else int(lab.pull_time / path.DT) + 1
+			for i in range(first, path.positions.size(), 6):
+				route.append(base + _overhead(path.positions[i]) * factor)
+			route.append(base + _overhead(path.positions[-1]) * factor)
+		route.append(endpoint)
+		draw_polyline(route, BEAM, 2.3, true)
 		draw_circle(endpoint, 4.5, BEAM, false, 1.7, true)
 	var facing := _overhead(FloorPlane.project(-lab.view.basis.z)).normalized()
 	var wing := facing.orthogonal() * 4.5
@@ -220,10 +229,16 @@ func _line_meter(index: int, still: bool) -> void:
 			status = "LOADING" if line.down and not line.firing else "BRACED"
 			if line.tension >= 1.0:
 				status = "FULL"
+	if lab.pull != null:
+		status = "PULLING" if line.tension > 0.001 else "SLACK"
 	var keybox := Rect2(p + Vector2(15, 13), Vector2(61, 34))
 	draw_rect(keybox, color, lit, -1.0 if lit else 2.0)
 	_label(button, keybox.get_center() + Vector2(0, 6), 16, INK if lit else color, true)
-	_label(status, p + Vector2(89, 36), 16, CHALK)
+	if line.attached:
+		_label(status, p + Vector2(89, 27), 14, CHALK)
+		_label("%.1f m" % lab.sling.cable_length(index), p + Vector2(89, 46), 14, SOFT)
+	else:
+		_label(status, p + Vector2(89, 36), 16, CHALK)
 	_label("%d%%" % roundi(line.tension * 100), p + Vector2(233, 36), 15, color, true)
 	for tick in 20:
 		var bar := Rect2(p + Vector2(16 + tick * 12.2, 55), Vector2(10, 7))
@@ -243,7 +258,10 @@ func _prompt(still: bool, valid: bool, speed: float) -> void:
 	var title := "SET TWO ANCHORS"
 	var tip := aim + "    /    " + left + " and " + right + " to latch"
 	var ready := false
-	if not still:
+	if lab.pull != null:
+		title = "LAUNCHING"
+		tip = "Cables releasing"
+	elif not still:
 		title = "COASTING"
 		tip = "Look freely    /    Relaunch at rest"
 	elif lab.controls.desktop and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
@@ -256,13 +274,13 @@ func _prompt(still: bool, valid: bool, speed: float) -> void:
 			title = "READY TO LAUNCH"
 			tip = "Tap " + pair + " together to release"
 			ready = true
-			if lab.glide.bounds.grow(-0.01).has_point(lab.glide.forecast(sling.prediction())):
+			if lab.glide.bounds.grow(-0.01).has_point(lab.forecast()):
 				title = "SHORT LAUNCH"
 				tip = "Hold for more power or tap " + pair + " to launch"
 				if sling.lines[0].tension >= 1.0 and sling.lines[1].tension >= 1.0:
 					tip = "Tap " + pair + " to launch or one to replace it"
 			if speed < sling.minimum_speed:
-				title = "PULLS CANCEL"
+				title = "TOO LITTLE PULL"
 				tip = "Adjust tension or tap one line to replace it"
 				ready = false
 			elif sling.lines[0].down or sling.lines[1].down:
