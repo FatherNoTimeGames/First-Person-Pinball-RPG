@@ -44,7 +44,11 @@ func _run() -> void:
 	_reel()
 	_range()
 	_pulls()
-	_dash()
+	_hop()
+	_hop_directions()
+	_hop_cable()
+	_hop_launch()
+	_hop_touch()
 	_alternatives()
 	_trigger_sharing()
 	_straight_launch()
@@ -170,7 +174,7 @@ func _launch() -> void:
 		else:
 			_check(turn * lean > 0.04, "analog steering changes exit heading")
 		_check(absf(preview.speed - g.velocity.length()) < 0.04, "preview speed")
-		_check(lab.corrections._shift == Vector2.ZERO, "held steer cannot become a dash")
+		_check(not g.hopping(), "held steer cannot become a hop")
 		for i in 1000:
 			if first.is_finite() or g.at_rest():
 				break
@@ -326,27 +330,27 @@ func _pulls() -> void:
 	_button(JOY_BUTTON_RIGHT_SHOULDER, false)
 
 
-func _dash() -> void:
+func _hop() -> void:
 	_start(START, Vector2(20, 0))
 	_aim(Vector2(0, 0))
 	_axis(JOY_AXIS_LEFT_X, 1)
 	_advance(50)
-	_check(absf(g.point.y - lab.corrections.dash_distance) < 0.001, "one travel-relative dash")
-	_check(g.velocity.y == 0 and g.velocity.x > 18, "dash does not rotate or brake")
+	_check(absf(g.point.y - g.hop_distance) < 0.001, "one travel-relative hop")
+	_check(g.velocity.y == 0 and g.velocity.x > 18, "hop does not rotate or brake")
 	_axis(JOY_AXIS_LEFT_X, 0)
 	_axis(JOY_AXIS_LEFT_X, -1)
 	_advance(25)
-	_check(absf(g.point.y) < 0.001, "center rearms opposite dash")
+	_check(absf(g.point.y) < 0.001, "center rearms opposite hop")
 	_axis(JOY_AXIS_LEFT_X, 0)
 	_start(Vector2(10, 77), Vector2(12, 0))
 	_axis(JOY_AXIS_LEFT_X, 1)
 	_advance(30)
-	_check(g.point.y <= g.bounds.end.y and g.velocity.y == 0, "wall clips dash")
+	_check(g.point.y <= g.bounds.end.y and g.velocity.y == 0, "wall clips hop")
 	_axis(JOY_AXIS_LEFT_X, 0)
 	_start(Vector2(24, 9.5), Vector2(3, 0))
 	_axis(JOY_AXIS_LEFT_X, 1)
 	_advance(24)
-	_check(g.point.distance_to(TARGET) >= 2.949, "dash sweeps bumper")
+	_check(g.point.distance_to(TARGET) >= 2.949, "hop sweeps bumper")
 	_axis(JOY_AXIS_LEFT_X, 0)
 
 
@@ -380,13 +384,15 @@ func _alternatives() -> void:
 			event.physical_keycode = key
 			event.pressed = down
 			_send(event)
-		_advance(20)
-	_check(g.point.y < -1 and g.velocity.y > 1, "keyboard strafe and side pull")
+		_advance(25)
+		if key == KEY_LEFT:
+			_check(absf(g.point.y + g.hop_distance) < 0.001, "keyboard left hop")
+	_check(g.velocity.y > 1, "keyboard side pull after a hop")
 	_charge(0.4)
 	_rt(false)
 	_finish_pull()
 	_axis(JOY_AXIS_LEFT_X, 1)
-	_check(lab.corrections._shift == Vector2.ZERO, "partial launch lean needs a fresh flick")
+	_check(not g.hopping(), "partial launch lean needs a fresh flick")
 	_axis(JOY_AXIS_LEFT_X, 0)
 	_start(START, Vector2(15, 0))
 	_aim(TARGET)
@@ -467,7 +473,8 @@ func _straight_launch() -> void:
 		error = maxf(error, absf(heading.cross(point - START)))
 	_check(error < 0.002, "entire forecast is straight even looking away")
 	_rt(false)
-	_axis(JOY_AXIS_LEFT_X, -1)
+	# A partial tilt is still a steering input. A full flick now requests a hop.
+	_axis(JOY_AXIS_LEFT_X, -0.45)
 	for frame in 100:
 		if not rig.launching():
 			break
@@ -642,3 +649,192 @@ func _momentum() -> void:
 			break
 	_check(stable and peak > 100, "twenty seconds of axial red rebounds remain finite")
 	probe.free()
+
+
+func _stick(direction: Vector2) -> void:
+	_axis(JOY_AXIS_LEFT_X, direction.x)
+	_axis(JOY_AXIS_LEFT_Y, -direction.y)
+
+
+func _hop_directions() -> void:
+	var origin := Vector2(67, 0)
+	for i in 16:
+		var direction := Vector2.RIGHT.rotated(TAU * i / 16.0)
+		_start(origin)
+		_aim(origin + Vector2(0, 10))
+		_stick(direction)
+		_advance(48)
+		var expected: Vector2 = origin + Vector2(-direction.x, direction.y) * g.hop_distance
+		_check(g.point.distance_to(expected) < 0.001, "full circle from rest using view")
+		_check(
+			g.at_rest() and is_equal_approx(lab.view.position.y, lab.eye_height),
+			"no residual or vertical speed"
+		)
+		_stick(Vector2.ZERO)
+		_start(origin, Vector2(17, 0))
+		_aim(origin + Vector2(0, 10))
+		var projected: Vector2 = g.forecast(g.velocity)
+		_stick(direction)
+		_advance(2)
+		var release: Vector2 = rig.release_target()
+		expected = projected + Vector2(direction.y, direction.x) * g.hop_distance
+		_check(release.distance_to(expected) < 0.01, "free-hop guide projects remaining movement")
+		_advance(38)
+		_check(
+			g.velocity.x > 0 and g.velocity.y == 0 and not g.hopping(), "glide heading preserved"
+		)
+		_stick(Vector2.ZERO)
+	_start(origin)
+	_stick(Vector2.UP)
+	_advance(3)
+	_check(g.hopping(), "hop spans multiple frames")
+	lab.controls._clear()
+	_check(not g.hopping(), "interruption stops hop")
+	_stick(Vector2.DOWN)
+	_advance(4)
+	_tap(JOY_BUTTON_Y)
+	_advance(30)
+	_check(g.point == START and not g.hopping(), "restart clears active hop")
+	_stick(Vector2.ZERO)
+
+	_stick(Vector2.RIGHT)
+	_tap(JOY_BUTTON_Y)
+	_advance(30)
+	_check(g.point == START, "restart discards a queued flick")
+	_stick(Vector2.ZERO)
+	_charge(0.0)
+	_stick(Vector2.LEFT)
+	_tap(JOY_BUTTON_B)
+	_advance(30)
+	_check(g.point == START and rig.line == null, "cancel discards a queued lean")
+	_stick(Vector2.ZERO)
+	_rt(false)
+
+
+func _hop_cable() -> void:
+	_start(Vector2(56, 0))
+	_aim(Vector2(0, 0))
+	_rt(true)
+	_rt(false)
+	_check(rig.swinging(), "resting anchor at full reach")
+	_stick(Vector2(0, -1))
+	_advance(28)
+	_stick(Vector2.ZERO)
+	_check(rig.swinging() and rig.line.route.length > 56, "hop pays out past ordinary range")
+	_check(
+		absf(rig.deployed_limit() - 56 - g.hop_distance) < 0.002, "limit follows exact displacement"
+	)
+	_check(absf(rig.line.rest - rig.line.route.length) < 0.002, "payout cannot snap back")
+	_check(not rig.can_reach(rig.line.anchor), "payout cannot increase new shot reach")
+	_stick(Vector2(0, 1))
+	_advance(30)
+	_stick(Vector2.ZERO)
+	_check(absf(rig.deployed_limit() - 56) < 0.002, "return takes excess back up")
+	_tap(JOY_BUTTON_B)
+	_check(rig.deployed_limit() == rig.max_anchor_distance, "payout ends on detach")
+	_start(Vector2(10, 36), Vector2(12, 0))
+	_aim(Vector2(10, 78))
+	_rt(true)
+	_stick(Vector2(-1, 0))
+	_advance(1)
+	var v: Vector2 = g.velocity
+	var preview: PackedVector2Array = rig.preview().points
+	var payout: float = rig.line.payout
+	_check(rig.line.reeling and g.hopping(), "can hop while actively winding")
+	_check(v == g.velocity and g.hopping(), "hop preview stays private")
+	_advance(4)
+	_check(g.point.distance_to(preview[1]) < 0.001, "reeled hop matches preview")
+	_check(rig.line.payout > payout, "moving outward while reeling pays out")
+	_rt(false)
+	_tap(JOY_BUTTON_B)
+	_check(g.hopping() and rig.line == null, "cut leaves hop active")
+	_advance(30)
+	_stick(Vector2.ZERO)
+	_start(Vector2(24, 0), Vector2(8, 0))
+	_button(JOY_BUTTON_RIGHT_SHOULDER)
+	_advance(18)
+	_stick(Vector2.LEFT)
+	_advance(3)
+	_check(g.hopping() and rig.side_active() and rig.line.payout > 0, "hop on a held side pull")
+	_button(JOY_BUTTON_RIGHT_SHOULDER, false)
+	_advance(28)
+	_stick(Vector2.ZERO)
+	_start(Vector2(34, 13))
+	var anchor := Vector3(13, lab.eye_height, 0)
+	rig.catch_at(anchor)
+	var length: float = rig.line.route.length
+	rig.max_anchor_distance = length
+	_stick(Vector2(0, 1))
+	_advance(25)
+	_stick(Vector2.ZERO)
+	_check(rig.swinging() and not rig.line.route.bends.is_empty(), "hop maintains existing wrap")
+	_check(
+		absf(rig.deployed_limit() - rig.line.route.length) < 0.001,
+		"extra length follows routed distance"
+	)
+	g.point.x += 0.1
+	var before := Vector2(2, 1)
+	g.velocity = before
+	rig.advance(0, 0)
+	_check(rig.line == null and before == g.velocity, "ordinary overrun still releases cleanly")
+	rig.max_anchor_distance = 56.0
+
+
+func _hop_launch() -> void:
+	_charge(0)
+	var anchor: Vector3 = rig.line.anchor
+	var original: Vector2 = g.point
+	_button(JOY_BUTTON_LEFT_STICK)
+	_axis(JOY_AXIS_LEFT_X, -0.4)
+	_advance(3)
+	_axis(JOY_AXIS_LEFT_X, -1.0)
+	_advance(7)
+	_button(JOY_BUTTON_LEFT_STICK, false)
+	_advance(28)
+	_check(g.point.distance_to(original) > 1.6 and rig.charging(), "hop while charging")
+	_check(rig.line.anchor == anchor and rig.line.tension == 1, "charge and anchor survive hop")
+	_check(rig.line.offset_degrees == 0, "click gesture doesn't adjust heading")
+	_stick(Vector2.ZERO)
+	_rt(false)
+	var heading: Vector2 = rig.line.heading
+	_axis(JOY_AXIS_LEFT_X, 1)
+	_advance(1)
+	_check(rig.launching() and g.hopping(), "hop during powered launch")
+	var guide: Vector2 = rig.preview().points[-1]
+	_stick(Vector2.ZERO)
+	_finish_pull()
+	_check(absf(heading.angle_to(g.velocity)) < 0.0001, "powered hop preserves heading")
+	_check(absf(heading.cross(g.point - original)) < 0.3, "opposite hops roughly cancel")
+	_check(g.forecast(g.velocity).distance_to(guide) < 0.02, "powered hop guide agrees")
+	_charge(0.0)
+	_axis(JOY_AXIS_LEFT_X, -1)
+	_advance(5)
+	_tap(JOY_BUTTON_LEFT_STICK)
+	_advance(2)
+	_check(g.hopping() and rig.charging(), "click after tilting also hops")
+	_stick(Vector2.ZERO)
+	_rt(false)
+
+
+func _hop_touch() -> void:
+	_start()
+	var input = lab.controls
+	var center: Vector2 = input.touch_rect(input.Pad.HOP, root.get_visible_rect().size).get_center()
+	var press := InputEventScreenTouch.new()
+	press.index = 6
+	press.position = center
+	press.pressed = true
+	root.push_input(press, true)
+	var drag := InputEventScreenDrag.new()
+	drag.index = 6
+	drag.position = center + Vector2(-32, -32)
+	root.push_input(drag, true)
+	_advance(32)
+	drag.position = center + Vector2(60, 30)
+	root.push_input(drag, true)
+	press.pressed = false
+	root.push_input(press, true)
+	_advance(32)
+	var expected: Vector2 = START + Vector2(1, -1).normalized() * g.hop_distance
+	_check(g.point.distance_to(expected) < 0.001, "one diagonal hop per touch swipe")
+	_check(input.angles == Vector2.ZERO, "swipe never takes over camera")

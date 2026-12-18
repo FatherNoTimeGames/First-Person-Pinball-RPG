@@ -1,0 +1,183 @@
+extends "res://ui/instruments.gd"
+## Reuse the original range reticle, trajectory laser, floor guides and drawing helpers.
+const CABLE := Color("ffb45d")
+
+
+func _draw() -> void:
+	if not lab or not lab.is_node_ready():
+		return
+	var motion = lab.glide
+	var rig = lab.sling
+	var target: Vector3 = lab.aim_point()
+	var powered: bool = rig.charging() or rig.launching()
+	var speed: float = motion.velocity.length()
+	var end: Vector2 = motion.forecast(motion.velocity)
+	var path := PackedVector2Array()
+	if rig.line != null:
+		var preview: Dictionary = rig.preview(lab.controls.lean)
+		path = preview.points
+		if powered:
+			end = path[-1]
+			speed = preview.speed
+			_ground_path(path, BEAM, false)
+		else:
+			_ground_path(path, ARC, false)
+			_ground_path(PackedVector2Array([motion.point, end]), BEAM, true)
+		_wire(rig.line.route.lead)
+	if speed > motion.stop_speed:
+		var world := FloorPlane.world_at(end, lab.eye_height)
+		if powered and _visible(world):
+			# The curved ground line is the actual route. Only mark its endpoint here.
+			var hit: Vector2 = lab.view.unproject_position(world)
+			draw_circle(hit, 20, INK, false, 5.0, true)
+			draw_circle(hit, 20, BEAM, false, 2.5, true)
+		else:
+			_laser(end)
+	_reticle(target.is_finite())
+	_map(end, speed > motion.stop_speed, target, path)
+	_info(speed, target.is_finite())
+
+
+func _wire(lead: Vector3) -> void:
+	var hit: Vector2 = lab.view.unproject_position(lead) if _visible(lead) else _edge_point(lead)
+	var start := Vector2(size.x * 0.5, size.y + 4)
+	draw_line(start, hit, INK, 5.0, true)
+	draw_line(start, hit, CABLE, 2.5, true)
+	draw_circle(hit, 7, INK, false, 4, true)
+	draw_circle(hit, 7, CABLE, false, 2, true)
+
+
+func _info(speed: float, valid: bool) -> void:
+	var rig = lab.sling
+	var input = lab.controls
+	var touch: bool = input.device == input.Device.TOUCH
+	var reset: String = ["Y   RESTART", "R   RESTART", "TAP TO RESTART"][input.device]
+	var fire: String = ["RT", "RMB", "GRAPPLE"][input.device]
+	var feet: String = ["L STICK", "ARROWS", "LEAN"][input.device]
+	var sides: String = ["LB / RB", "Z / C", "PULL L / R"][input.device]
+	var cut := "CUT" if touch else "B  CUT"
+	var prompt := ""
+	var readout := "GLIDE"
+	var meter := 0.0
+	if rig.charging():
+		meter = rig.line.tension
+		readout = "EXIT"
+		prompt = (
+			"RELEASE TO LAUNCH"
+			if speed >= rig.minimum_speed and meter >= rig.minimum_load
+			else "HOLD TO CHARGE"
+		)
+		prompt += "    ·    %s  CURVE    ·    %s" % [feet, "CUT" if touch else "B  CANCEL"]
+	elif rig.launching():
+		readout = "PULL"
+		prompt = "%s  CURVE" % feet
+	elif lab.glide.at_rest() and not rig.side_active():
+		readout = "REST"
+		prompt = (
+			"HOLD %s TO CHARGE" % fire
+			if valid or rig.line != null
+			else "AIM AT A BUMPER OR THE FLOOR"
+		)
+		if rig.line != null:
+			prompt += "    ·    %s" % cut
+	elif rig.side_active():
+		readout = "CARVE"
+		prompt = "RELEASE TO GLIDE"
+	elif rig.swinging():
+		readout = "REEL" if rig.line.reeling else "CARVE"
+		prompt = "RELEASE TO STOP REELING" if rig.line.reeling else "HOLD %s TO REEL" % fire
+		prompt += "    ·    %s" % cut
+	else:
+		prompt = "%s  GRAPPLE    ·    %s  PULL    ·    %s  DASH" % [fire, sides, feet]
+	_panel(Vector2(26, 24), 204, 68, INK)
+	_label("ONE GRAPPLE", Vector2(44, 52), 17, CHALK)
+	_label(reset, Vector2(44, 78), 13, SOFT)
+	var origin := Vector2(size.x - 185, 250)
+	_panel(origin, 159, 36, INK)
+	_label(readout, origin + Vector2(12, 23), 13, SOFT)
+	_label("%04.1f" % speed, origin + Vector2(65, 25), 20, BEAM)
+	_label("m/s", origin + Vector2(125, 23), 13, CHALK)
+	var center := Vector2(size.x * 0.5, size.y - 50)
+	var width := maxf(350, font.get_string_size(prompt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 48)
+	_panel(center - Vector2(width * 0.5, 23), width, 46, INK)
+	_label(prompt, center + Vector2(0, 5), 15, CHALK, true)
+	if rig.line != null:
+		var left := center - Vector2(width * 0.5, 23)
+		var amount: float = (
+			meter if rig.charging() else rig.line.route.length / rig.max_anchor_distance
+		)
+		draw_rect(Rect2(left, Vector2(width, 4)), SOFT.darkened(0.6))
+		draw_rect(Rect2(left, Vector2(width * amount, 4)), CABLE)
+		var status := (
+			"%d%%  LOAD" % roundi(meter * 100.0)
+			if rig.charging()
+			else "%.1f / %.0f m" % [rig.line.route.length, rig.max_anchor_distance]
+		)
+		_panel(origin + Vector2(0, 40), 159, 34, INK)
+		_label(status, origin + Vector2(79, 63), 15, CABLE, true)
+	if touch:
+		for i in input.CAPTIONS.size():
+			var rect: Rect2 = input.touch_rect(i, size)
+			var caption: String = input.CAPTIONS[i]
+			if (
+				i in [input.Pad.LEAN_LEFT, input.Pad.LEAN_RIGHT]
+				and not lab.glide.at_rest()
+				and not rig.launching()
+			):
+				caption = caption.replace("LEAN", "DASH")
+			_panel(rect.position, rect.size.x, rect.size.y, INK)
+			_label(
+				caption,
+				rect.get_center() + Vector2(0, 6),
+				16,
+				BEAM if input.fingers.values().has(i) else CHALK,
+				true
+			)
+
+
+func _map(end: Vector2, show_path: bool, target: Vector3, arc: PackedVector2Array) -> void:
+	var pos := Vector2(size.x - 185, 24)
+	var dimensions: Vector3 = lab.chamber.dimensions
+	var extent := Vector2(dimensions.x, dimensions.z)
+	var factor := minf(132.0 / extent.x, 196.0 / extent.y)
+	var center := pos + Vector2(79.5, 111)
+	var box := Rect2(center - extent * factor * 0.5, extent * factor)
+	var base := Vector2(center.x, box.end.y)
+	var player: Vector2 = base + _overhead(lab.glide.point) * factor
+	_panel(pos, 159, 222, Color(INK, map_opacity))
+	draw_rect(box, Color("738896"), false, 1.5)
+	draw_dashed_line(base, Vector2(base.x, box.position.y), Color("647989"), 1, 4)
+	for point in lab.chamber.field.centers:
+		var disc := base + _overhead(point) * factor
+		var radius: float = lab.chamber.field.radius * factor
+		draw_circle(disc, radius, Color("bc4244"), true, -1, true)
+	var line = lab.sling.line
+	if line != null:
+		var route := PackedVector2Array()
+		for point in line.route.map_path(line.anchor, lab.glide.point, lab.chamber.field):
+			route.append(base + _overhead(point) * factor)
+		draw_polyline(route, CABLE, 1.7, true)
+		draw_circle(base + _overhead(FloorPlane.project(line.anchor)) * factor, 3.5, CABLE, true)
+	elif target.is_finite():
+		var aim := base + _overhead(FloorPlane.project(target)) * factor
+		draw_dashed_line(player, aim, Color(CHALK, 0.64), 1.2, 3.5)
+		draw_circle(aim, 3.5, CHALK, false, 1.3, true)
+	if show_path:
+		var endpoint := base + _overhead(end) * factor
+		if arc.size() > 1:
+			var trail := PackedVector2Array()
+			for point in arc:
+				trail.append(base + _overhead(point) * factor)
+			draw_polyline(trail, ARC if lab.sling.swinging() else BEAM, 2.5, true)
+		if lab.sling.swinging():
+			draw_dashed_line(player, endpoint, BEAM, 2.0, 5.0)
+		elif arc.is_empty():
+			draw_line(player, endpoint, BEAM, 2.3, true)
+		draw_circle(endpoint, 4.5, BEAM, false, 1.7, true)
+	var facing := _overhead(FloorPlane.project(-lab.view.basis.z)).normalized()
+	var wing := facing.orthogonal() * 4.5
+	draw_colored_polygon(
+		PackedVector2Array([player + facing * 12, player + wing, player - wing]), CHALK
+	)
+	draw_circle(player, 5.4, INK, true, -1, true)
+	draw_circle(player, 3.8, CHALK, true, -1, true)

@@ -1,6 +1,7 @@
-# Single Grapple · Guide
+# Hyperbounce · Guide
 
-- [Project status](status.md) tracks the current playtest, open decisions and audit history.
-- [Controls and tuning](single-grapple.md) covers the launch, swing, quick pulls, dash and checks.
+- [Project status](status.md) tracks the current milestone, decisions, open questions and audit history.
+- [Directional hop](hop.md) explains the Phase 2.4 playtest, stick gestures, cable extension and tuning.
+- [Single grapple](single-grapple.md) covers the launch, swing, quick pulls, arena and checks.
 - [Art reference library](art-references.md) collects references for the arena, grapple and robots.
-- [Original design archive](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/tree/08b9db61c2022ec1d6c5d5d8d8333ea92627b000/docs) preserves the two-grapple prototype, movement notes and experiments before the fork.
+- [Prototype archive](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/tree/main/archive) contains the earlier project, design notes and updates.

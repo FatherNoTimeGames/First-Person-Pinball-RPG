@@ -1,17 +1,19 @@
-# Single Grapple · Project status
+# Hyperbounce · Project status
 
-**Milestone** · Prototype 01, Phase 2.3 · Square arena. This standalone project forks the [one-grapple comparison](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/commit/08b9db61c2022ec1d6c5d5d8d8333ea92627b000) on the dedicated `single-grapple` branch.
+**Milestone** · Prototype 01, Phase 2.4 · [Directional hop](hop.md). [Install and run](../README.md).
 
-**Confirmed** · A fresh install must start the [single-grapple room](../single_grapple/single_grapple.tscn) with the ordinary Play button. It has its own project name, controls and local resources. The [original project](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/tree/main) stays available separately. Use the [installation guide](../README.md) for this fork. The 2.3 patch applies over the standalone 2.2 ZIP.
+**Confirmed** · Hyperbounce is the working title. The single grapple and bumper pulls felt easier to use in play, so the [single-grapple room](../single_grapple/single_grapple.tscn) now opens on main. The [archive](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/tree/main/archive) preserves the original two-line game, its design history and previous downloads. The repository address stays the same.
 
-**Playtest finding** · The single line and bumper pulls felt good. Preserve their timing and let either trigger work the same line. A curved launch made the chosen direction difficult to keep. The [current trial](single-grapple.md) uses a straight heading that stays put when the stick centers.
+**Recent decisions** · Keep the [straight launch and shared triggers](single-grapple.md). Replace the free-glide sideways dash with an all-direction hop, available even with a taut cable. The cable pays out for outward hops so a correction can widen a turn without dropping the hook.
 
-**Next test** · Try a small adjustment to clear a red bumper. Compare the reticle assist with a held side pull near a thin pole. Check whether the wider layout, lighter drag and powered rebounds leave enough time to pick another anchor.
+**Provisional** · Hop timing, the transition between view and travel directions, and the click gesture during charge need a hardware test. The same applies to the square room's steering rate, aim margins, reel speed and rebound strength.
 
-**Open** · Tune the steering rate, two aim margins, reel speed and rebound strength from play. Verify the trigger overlap on a physical controller.
+**Next test** · Follow the [hop checks](hop.md#hands-on-checks). Keep this control scheme if it clears obstacles and widens turns predictably while preserving fine launch aim. Check overlapping triggers on a controller and diagonal swipes on a tablet.
 
-**Known limits** · A perfectly aligned shot can shuttle between bumpers. An adjustable reset interval protects against runaway acceleration in that loop. Local Inspector overrides take precedence over new defaults. Enemy mass, combat and the two-bumper reversal remain deferred.
+**Open** · Does a hop feel distinct enough from a quick pull in a fast carve? Is the extra cable easy to anticipate as it retracts?
+
+**Known limits** · Perfectly aligned shots can shuttle between bumpers. Each bumper has a short recharge interval to limit this loop. Local Inspector overrides take precedence over defaults. **Deferred** · Enemy mass, combat, quick turn and two-bumper reversal.
 
 ## Audit
 
-The previous full review covered [0ab76cf](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/commit/0ab76cfc8f8d93ecf203b7dac2a00d1e4738ebee). The comparison was seven commits later. The standalone fork was the eighth. The [square arena update](../tests/single_grapple.gd) is the ninth. Use `git rev-list --count 0ab76cf..HEAD` on this branch. Review affected documents, links and dependencies on each commit, with a full review at 20 commits or the next major milestone.
+The last full review covered [0ab76cf](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/commit/0ab76cfc8f8d93ecf203b7dac2a00d1e4738ebee). The move to main triggers a new milestone review of both projects, local links, dependencies, controls and distribution files. Review affected docs and dependencies every commit. Repeat the full audit after 20 commits or at the next major milestone, whichever comes first.

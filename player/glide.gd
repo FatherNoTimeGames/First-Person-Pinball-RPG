@@ -2,6 +2,8 @@ extends Node
 ## The two axes are distance down the room and lateral offset. Units are metres and seconds.
 ## Sweep the body against the walls and bumpers, independently of the camera.
 signal bounced
+signal hopped
+signal landed
 
 const BumperField = preload("res://room/bumper_field.gd")
 
@@ -18,12 +20,18 @@ const BumperField = preload("res://room/bumper_field.gd")
 @export_range(0.2, 1.0, 0.05) var body_radius: float = 0.45
 @export_range(0.01, 0.5) var stop_speed: float = 0.06
 
+@export_group("Hop")
+@export_range(0.25, 4.0, 0.05) var hop_distance := 1.65
+@export_range(0.08, 0.45, 0.01) var hop_seconds := 0.20
+
 var point := Vector2.ZERO
 var velocity := Vector2.ZERO
 var bounds: Rect2
 var field: BumperField
 var _clock := 0.0
 var _ready_at := {}
+var _hop_direction := Vector2.ZERO
+var _hop_elapsed := 0.0
 
 
 func reset(length: float, width: float, start: Vector2, bumpers: BumperField = null) -> void:
@@ -32,6 +40,7 @@ func reset(length: float, width: float, start: Vector2, bumpers: BumperField = n
 	field = bumpers
 	_clock = 0.0
 	_ready_at.clear()
+	cancel_hop()
 	if field:
 		# A custom start may land inside a newly positioned bumper.
 		for i in field.centers.size():
@@ -40,6 +49,48 @@ func reset(length: float, width: float, start: Vector2, bumpers: BumperField = n
 				var away := (point - center).normalized() if point != center else Vector2.LEFT
 				point = center + away * (field.radii[i] + body_radius)
 	velocity = Vector2.ZERO
+
+
+func hopping() -> bool:
+	return not _hop_direction.is_zero_approx()
+
+
+func start_hop(stick: Vector2, facing: Vector2) -> void:
+	if hopping() or stick.is_zero_approx():
+		return
+	var forward := velocity.normalized() if not at_rest() else facing.normalized()
+	var right := Vector2(-forward.y, forward.x)
+	_hop_direction = (forward * stick.y + right * stick.x).normalized()
+	_hop_elapsed = 0.0
+	hopped.emit()
+
+
+func cancel_hop() -> void:
+	_hop_direction = Vector2.ZERO
+	_hop_elapsed = 0.0
+
+
+func _land() -> void:
+	if hopping():
+		cancel_hop()
+		landed.emit()
+
+
+func _hop_travel(t: float) -> float:
+	# Integrate a short push and a longer soft landing. Peak at one third.
+	return hop_distance * t * t * (6.0 - 8.0 * t + 3.0 * t * t)
+
+
+func step_hop(dt: float) -> void:
+	if not hopping():
+		return
+	var before := _hop_travel(_hop_elapsed / hop_seconds)
+	_hop_elapsed = minf(hop_seconds, _hop_elapsed + dt)
+	var travel := maxf(0.0, _hop_travel(_hop_elapsed / hop_seconds) - before)
+	var hit := _contact(point, _hop_direction, travel)
+	point = (point + _hop_direction * clampf(hit.x, 0.0, travel)).clamp(bounds.position, bounds.end)
+	if hit.x <= travel or _hop_elapsed >= hop_seconds - 0.000001:
+		_land()
 
 
 func at_rest() -> bool:
@@ -132,6 +183,10 @@ func copy_prediction_state(source) -> void:
 	bumper_reset_seconds = source.bumper_reset_seconds
 	_clock = source._clock
 	_ready_at = source._ready_at.duplicate()
+	hop_distance = source.hop_distance
+	hop_seconds = source.hop_seconds
+	_hop_direction = source._hop_direction
+	_hop_elapsed = source._hop_elapsed
 
 
 func advance_clock(delta: float) -> void:
@@ -179,4 +234,5 @@ func step(delta: float) -> void:
 		velocity = direction.bounce(normal) * _speed_after(speed, hi) * factor
 		contacts += 1
 		remaining -= hi
+		_land()
 		bounced.emit()

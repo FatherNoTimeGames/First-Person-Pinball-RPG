@@ -1,0 +1,49 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://single_grapple/lab.gd" id="1"]
+[ext_resource type="Script" path="res://room/chamber.gd" id="2"]
+[ext_resource type="Script" path="res://player/glide.gd" id="3"]
+[ext_resource type="Script" path="res://single_grapple/grapple.gd" id="4"]
+[ext_resource type="Script" path="res://single_grapple/controls.gd" id="5"]
+[ext_resource type="Script" path="res://single_grapple/instruments.gd" id="6"]
+[ext_resource type="Script" path="res://ui/feedback.gd" id="7"]
+[ext_resource type="Script" path="res://single_grapple/corrections.gd" id="8"]
+
+[node name="SingleGrapple" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Chamber" type="MeshInstance3D" parent="."]
+script = ExtResource("2")
+
+[node name="Glide" type="Node" parent="."]
+script = ExtResource("3")
+
+[node name="Grapple" type="Node" parent="."]
+script = ExtResource("4")
+
+[node name="Corrections" type="Node" parent="."]
+script = ExtResource("8")
+
+[node name="Controls" type="Node" parent="."]
+script = ExtResource("5")
+
+[node name="View" type="Camera3D" parent="."]
+position = Vector3(0, 1.65, -3)
+current = true
+fov = 70.0
+near = 0.025
+
+[node name="Feedback" type="Node" parent="."]
+script = ExtResource("7")
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+
+[node name="Instruments" type="Control" parent="Overlay"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("6")

@@ -1,5 +1,5 @@
 extends Node
-## Bumpers change heading. A stick flick sweeps a separate lateral displacement.
+## Travel-relative quick pulls use the same cable as the aimed grapple.
 const PlaneXZ = preload("res://player/floor_plane.gd")
 const Glide = preload("res://player/glide.gd")
 const Grapple = preload("res://single_grapple/grapple.gd")
@@ -11,23 +11,17 @@ const Grapple = preload("res://single_grapple/grapple.gd")
 @export_range(4, 54, 1) var hold_reach := 23.0
 ## Wider than manual aim. The short and long rays still have their own reach.
 @export_range(0.0, 35.0, 0.5) var side_assist_degrees := 12.0
-@export_group("Dash")
-@export_range(0, 6, 0.1) var dash_distance := 2.4
-@export_range(0.05, 0.4, 0.01) var dash_seconds := 0.14
 
 var motion: Glide
 var rig: Grapple
 var room
 var side := 0
 var _held := 0.0
-var _shift := Vector2.ZERO
-var _progress := 0.0
 
 
 func reset() -> void:
 	side = 0
 	_held = 0.0
-	_shift = Vector2.ZERO
 
 
 func _right() -> Vector2:
@@ -61,14 +55,6 @@ func pull(request: int, down: bool) -> void:
 	reset()
 
 
-func dash(direction: int) -> void:
-	if rig.line != null or side != 0 or _shift != Vector2.ZERO:
-		return
-	if motion.velocity.length() >= minimum_speed:
-		_shift = _right() * direction
-		_progress = 0.0
-
-
 func advance(dt: float) -> void:
 	if motion.velocity.length() < minimum_speed:
 		if not rig.side_active():
@@ -78,15 +64,3 @@ func advance(dt: float) -> void:
 		_held += dt
 		if _held >= hold_seconds and not rig.side_active() and not _catch(hold_reach):
 			reset()
-	if _shift != Vector2.ZERO:
-		var before := smoothstep(0.0, 1.0, _progress)
-		_progress = minf(1.0, _progress + dt / dash_seconds)
-		var travel := dash_distance * (smoothstep(0.0, 1.0, _progress) - before)
-		var hit := motion._contact(motion.point, _shift, travel)
-		motion.point += _shift * clampf(hit.x, 0.0, travel)
-		if hit.x <= travel or _progress >= 1.0:
-			_shift = Vector2.ZERO
-
-
-func stop_dash() -> void:
-	_shift = Vector2.ZERO

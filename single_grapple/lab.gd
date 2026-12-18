@@ -23,7 +23,9 @@ func _ready() -> void:
 	controls.trigger.connect(_trigger)
 	controls.retract_requested.connect(_cut)
 	controls.side_pull.connect(corrections.pull)
-	controls.flicked.connect(corrections.dash)
+	controls.hop_requested.connect(_hop)
+	glide.hopped.connect(feedback.hop)
+	glide.landed.connect(feedback.land)
 	controls.reset_requested.connect(reset_room)
 	controls.interrupted.connect(_interrupt)
 	sling.latched.connect(feedback.latch)
@@ -36,6 +38,7 @@ func _ready() -> void:
 
 
 func reset_room() -> void:
+	controls.reset_feet()
 	sling.cut()
 	corrections.reset()
 	glide.reset(chamber.dimensions.z, chamber.dimensions.x, start, chamber.field)
@@ -44,6 +47,7 @@ func reset_room() -> void:
 
 
 func _interrupt() -> void:
+	glide.cancel_hop()
 	corrections.reset()
 	sling.interrupt()
 
@@ -53,12 +57,20 @@ func _dropped() -> void:
 	feedback.drop()
 
 
+func _hop(direction: Vector2) -> void:
+	var facing := Vector2.RIGHT.rotated(-deg_to_rad(controls.angles.y))
+	if sling.launching():
+		facing = sling.line.heading
+	glide.start_hop(direction, facing)
+
+
 func _rebound() -> void:
-	corrections.stop_dash()
 	feedback.rebound()
 
 
 func _cut() -> void:
+	if sling.charging():
+		controls.guard_steering()
 	corrections.reset()
 	sling.cut()
 
@@ -71,6 +83,8 @@ func _trigger(down: bool) -> void:
 		_place_view()
 		sling.press(aim_point())
 	else:
+		if sling.charging():
+			controls.guard_steering()
 		sling.release()
 
 
@@ -83,10 +97,9 @@ func aim_point() -> Vector3:
 
 func _physics_process(delta: float) -> void:
 	controls.step(delta)
-	if sling.charging() or sling.launching():
-		controls.guard_steering()
+	var lean: float = controls.read_feet(sling.charging())
 	corrections.advance(delta)
-	sling.advance(delta, controls.lean)
+	sling.advance(delta, lean)
 	_place_view()
 
 

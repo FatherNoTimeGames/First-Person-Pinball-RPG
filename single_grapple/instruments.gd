@@ -11,7 +11,7 @@ func _draw() -> void:
 	var target: Vector3 = lab.aim_point()
 	var powered: bool = rig.charging() or rig.launching()
 	var speed: float = motion.velocity.length()
-	var end: Vector2 = motion.forecast(motion.velocity)
+	var end: Vector2 = rig.release_target()
 	var path := PackedVector2Array()
 	if rig.line != null:
 		var preview: Dictionary = rig.preview()
@@ -27,7 +27,7 @@ func _draw() -> void:
 	if speed > motion.stop_speed:
 		var world := FloorPlane.world_at(end, lab.eye_height)
 		if powered and _visible(world):
-			# The curved ground line is the actual route. Only mark its endpoint here.
+			# The ground line is the actual route. Only mark its endpoint here.
 			var hit: Vector2 = lab.view.unproject_position(world)
 			draw_circle(hit, 20, INK, false, 5.0, true)
 			draw_circle(hit, 20, BEAM, false, 2.5, true)
@@ -78,7 +78,10 @@ func _info(speed: float, valid: bool) -> void:
 			if absf(angle) < 0.05
 			else "%.1f° %s" % [absf(angle), "L" if angle < 0.0 else "R"]
 		)
-		prompt += "    ·    %s  %s    ·    %s" % [feet, bearing, "CUT" if touch else "B  CANCEL"]
+		prompt += "    ·    %s  %s" % [feet, bearing]
+		if not touch:
+			prompt += "    ·    %s  HOP" % ("L3" if input.device == input.Device.PAD else "SPACE")
+		prompt += "    ·    " + ("CUT" if touch else "B  CANCEL")
 	elif rig.launching():
 		readout = "PULL"
 		prompt = "LAUNCH"
@@ -99,9 +102,13 @@ func _info(speed: float, valid: bool) -> void:
 		prompt = "RELEASE TO STOP REELING" if rig.line.reeling else "HOLD %s TO REEL" % fire
 		prompt += "    ·    %s" % cut
 	else:
-		prompt = "%s  GRAPPLE    ·    %s  PULL    ·    %s  DASH" % [fire, sides, feet]
+		prompt = (
+			"SWIPE TO HOP    ·    HOLD TO REEL"
+			if touch
+			else "%s  GRAPPLE    ·    %s  PULL    ·    %s  HOP" % [fire, sides, feet]
+		)
 	_panel(Vector2(26, 24), 204, 68, INK)
-	_label("ONE GRAPPLE", Vector2(44, 52), 17, CHALK)
+	_label("HYPERBOUNCE", Vector2(44, 52), 17, CHALK)
 	_label(reset, Vector2(44, 78), 13, SOFT)
 	var origin := Vector2(size.x - 185, 188)
 	_panel(origin, 159, 36, INK)
@@ -115,14 +122,14 @@ func _info(speed: float, valid: bool) -> void:
 	if rig.line != null:
 		var left := center - Vector2(width * 0.5, 23)
 		var amount: float = (
-			meter if rig.charging() else rig.line.route.length / rig.max_anchor_distance
+			meter if rig.charging() else rig.line.route.length / rig.deployed_limit()
 		)
 		draw_rect(Rect2(left, Vector2(width, 4)), SOFT.darkened(0.6))
 		draw_rect(Rect2(left, Vector2(width * amount, 4)), CABLE)
 		var status := (
 			"%d%%  LOAD" % roundi(meter * 100.0)
 			if rig.charging()
-			else "%.1f / %.0f m" % [rig.line.route.length, rig.max_anchor_distance]
+			else "%.1f / %.1f m" % [rig.line.route.length, rig.deployed_limit()]
 		)
 		_panel(origin + Vector2(0, 40), 159, 34, INK)
 		_label(status, origin + Vector2(79, 63), 15, CABLE, true)
@@ -130,12 +137,10 @@ func _info(speed: float, valid: bool) -> void:
 		for i in input.CAPTIONS.size():
 			var rect: Rect2 = input.touch_rect(i, size)
 			var caption: String = input.CAPTIONS[i]
-			if (
-				i in [input.Pad.LEAN_LEFT, input.Pad.LEAN_RIGHT]
-				and not lab.glide.at_rest()
-				and not rig.launching()
-			):
-				caption = caption.replace("LEAN", "DASH")
+			if i == input.Pad.HOP:
+				caption = "SWIPE TO HOP"
+			if i in [input.Pad.LEAN_LEFT, input.Pad.LEAN_RIGHT] and not rig.charging():
+				caption = caption.replace("LEAN", "HOP")
 			_panel(rect.position, rect.size.x, rect.size.y, INK)
 			_label(
 				caption,

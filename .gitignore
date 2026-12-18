@@ -6,3 +6,5 @@
 *.pck
 *.zip
 !/updates/*.zip
+
+!/archive/**/updates/*.zip

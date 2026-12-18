@@ -10,6 +10,8 @@ func _ready() -> void:
 	_cache("right_full", 935, 1240, 0.16)
 	_cache("drop", 390, 165, 0.10)
 	_cache("launch", 350, 55, 0.36)
+	_cache("hop", 200, 425, 0.085)
+	_cache("land", 130, 56, 0.085)
 	_cache("bank", 165, 47, 0.21)
 
 
@@ -52,3 +54,11 @@ func launch() -> void:
 
 func rebound() -> void:
 	sounds.bank.play()
+
+
+func hop() -> void:
+	sounds.hop.play()
+
+
+func land() -> void:
+	sounds.land.play()

@@ -1,0 +1,8 @@
+.godot/
+*.tmp
+*.log
+/build/
+*.apk
+*.pck
+*.zip
+!/updates/*.zip

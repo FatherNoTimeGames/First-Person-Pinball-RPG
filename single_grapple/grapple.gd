@@ -48,6 +48,7 @@ class Cable:
 	var offset_degrees := 0.0
 	var turn_rate := 0.0
 	var heading := Vector2.ZERO
+	var payout := 0.0
 
 	func copy() -> Cable:
 		var other := Cable.new()
@@ -60,6 +61,7 @@ class Cable:
 		other.elapsed = elapsed
 		other.offset_degrees = offset_degrees
 		other.heading = heading
+		other.payout = payout
 		return other
 
 
@@ -167,9 +169,56 @@ func _begin_pull(cable: Cable) -> void:
 	cable.rest = cable.route.length / (1.0 + strain_at_full_load * cable.tension)
 
 
-func _route(cable: Cable, body: Glide) -> bool:
+func deployed_limit() -> float:
+	return max_anchor_distance + (line.payout if line != null else 0.0)
+
+
+func _route(cable: Cable, body: Glide, hop_step := false) -> bool:
+	var previous := cable.route.length
 	cable.route.update(cable.anchor, PlaneXZ.world_at(body.point, height), body.field)
-	return cable.route.length <= max_anchor_distance
+	var change := cable.route.length - previous
+	# Pay out only the swept hop's share of the routed path. Keep any existing
+	# stretch and return the extra reach as soon as the path shortens.
+	if hop_step and change > 0.0:
+		cable.payout += change
+		cable.rest += change
+	elif change < 0.0:
+		cable.payout = maxf(0.0, cable.payout + change)
+	return cable.route.length <= max_anchor_distance + cable.payout
+
+
+func _hop(cable: Cable, body: Glide, dt: float) -> void:
+	if not body.hopping():
+		return
+	body.step_hop(dt)
+	_route(cable, body, true)
+	if cable.mode == Mode.SWING or cable.mode == Mode.SIDE:
+		cable.rest = minf(cable.rest, cable.route.length)
+
+
+func _free_step(body: Glide, delta: float) -> void:
+	var remaining := delta
+	while body.hopping() and remaining > 0.0000001:
+		var dt := minf(remaining, STEP)
+		remaining -= dt
+		body.step_hop(dt)
+		body.step(dt)
+	if remaining > 0.0000001:
+		body.step(remaining)
+
+
+func _glide_end(body: Glide) -> Vector2:
+	while body.hopping() and not _hit.is_finite():
+		_free_step(body, STEP)
+	return _hit if _hit.is_finite() else body.forecast(body.velocity)
+
+
+func release_target() -> Vector2:
+	if not motion.hopping():
+		return motion.forecast(motion.velocity)
+	_probe.copy_prediction_state(motion)
+	_hit = Vector2.INF
+	return _glide_end(_probe)
 
 
 func _adjust_heading(delta: float, lean: float) -> void:
@@ -188,13 +237,14 @@ func _adjust_heading(delta: float, lean: float) -> void:
 
 func advance(delta: float, lean: float) -> void:
 	if line == null:
-		motion.step(delta)
+		_free_step(motion, delta)
 		return
 	if not _route(line, motion):
 		cut()
-		motion.step(delta)
+		_free_step(motion, delta)
 		return
 	if charging():
+		_hop(line, motion, delta)
 		motion.advance_clock(delta)
 		_adjust_heading(delta, lean)
 		var full := line.elapsed >= full_load_seconds
@@ -210,11 +260,12 @@ func advance(delta: float, lean: float) -> void:
 		remaining -= dt
 		if not _tick(line, motion, dt):
 			cut()
-			motion.step(remaining)
+			_free_step(motion, remaining)
 			return
 
 
 func _tick(cable: Cable, body: Glide, dt: float) -> bool:
+	_hop(cable, body, dt)
 	if cable.mode == Mode.LAUNCH:
 		return _pull(cable, body, dt)
 	if not body.at_rest():
@@ -299,11 +350,11 @@ func preview() -> Dictionary:
 		if _hit.is_finite():
 			points.append(_hit)
 			break
-		if not attached or _probe.at_rest():
+		if not attached or (_probe.at_rest() and not _probe.hopping()):
 			points.append(_probe.point)
 			break
 		if i % 8 == 7:
 			points.append(_probe.point)
 	if powered and not _hit.is_finite():
-		points.append(_probe.forecast(_probe.velocity))
+		points.append(_glide_end(_probe))
 	return {"points": points, "speed": _probe.velocity.length()}
