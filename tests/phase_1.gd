@@ -28,6 +28,8 @@ func _run() -> void:
 	lab.get_node("Chamber").bumpers_enabled = false
 	lab.get_node("Glide").drag = 6.0
 	lab.get_node("Glide").drag_taper = 0.0
+	lab.get_node("Slingshot").full_load_seconds = 1.0
+	lab.get_node("Slingshot").load_resistance = 0.0
 	root.add_child(lab)
 	lab.set_physics_process(false)
 	lab.glide.bounced.connect(_record)
@@ -72,9 +74,7 @@ func _tap(i: int) -> void:
 	_trigger(i, false)
 
 
-func _pair(gap: float = 0.08) -> void:
-	_trigger(0, true)
-	_trigger(1, true)
+func _pair(gap: float = 0.0) -> void:
 	_trigger(0, false)
 	lab.sling.step(gap)
 	_trigger(1, false)
@@ -84,8 +84,6 @@ func _hold(seconds: float) -> void:
 	for i in 2:
 		_trigger(i, true)
 	lab.sling.step(seconds)
-	for i in 2:
-		_trigger(i, false)
 
 
 func _aim(pitch: float, yaw: float = 0.0) -> void:
@@ -122,10 +120,8 @@ func _controls() -> void:
 		lab.sling.lines[1].anchor == original and lab.sling.braced(), "RT then LT stay independent"
 	)
 	_check(lab.sling.prediction() == Vector2.ZERO, "holding the firing press never loads")
-	_tap(1)
-	_check(
-		lab.sling.lines[0].attached and not lab.sling.lines[1].attached, "unloaded single detach"
-	)
+	lab._retract(1)
+	_check(not lab.sling.lines[0].attached and not lab.sling.lines[1].attached, "clear at rest")
 	_aim(-89.8, 0)
 	_tap(1)
 	_check(not lab.sling.lines[1].attached, "directly underfoot gives no horizontal pull")
@@ -158,15 +154,15 @@ func _loading() -> void:
 	_hold(0.60)
 	_check(lab.sling.lines[0].tension > load_l and lab.sling.ready_pair(), "hold again resumes")
 	var v: Vector2 = lab.sling.prediction()
-	_trigger(1, true)
+	_trigger(0, false)
 	lab._physics_process(0.8)
-	_trigger(1, false)
 	_check(lab.sling.prediction().y < v.y, "unequal tightening changes launch")
-	_tap(0)
-	lab._physics_process(lab.sling.pair_window + 0.01)
+	lab._retract(0)
+	_trigger(1, false)
+	lab._physics_process(0.2)
 	_check(
 		not lab.sling.lines[0].attached and lab.sling.lines[1].attached and lab.glide.at_rest(),
-		"lone tap cancels safely"
+		"left retract disarms the loaded pair"
 	)
 	lab.reset_room()
 	_aim(0)
@@ -176,7 +172,7 @@ func _loading() -> void:
 	_hold(2)
 	_pair()
 	_check(lab.glide.at_rest() and lab.sling.braced(), "opposite inputs do not invent a launch")
-	_tap(1)
+	_hold(0.5)
 	lab.controls._clear()
 	lab._physics_process(0.5)
 	_check(lab.sling.braced(), "focus loss cancels pending action")
@@ -277,6 +273,7 @@ func _floor_skating() -> void:
 	_set_pair(1)
 	_hold(1.5)
 	var expected: Vector2 = lab.sling.prediction()
+	_pair()
 	lab.reset_room()
 	_aim(70, -55)
 	_tap(0)
@@ -412,6 +409,7 @@ func _elasticity() -> void:
 			absf(0.5 * lab.sling.player_mass_kg * speed * speed / energy - 1.0) < 0.001,
 			"spring work converts to kinetic energy"
 		)
+		_pair()
 		lab.reset_room()
 	_check(
 		absf(speeds[1] / speeds[0] - sqrt(2.0)) < 0.001,
@@ -456,7 +454,7 @@ func _inputs() -> void:
 		_send(k)
 	_check(not lab.sling.braced() and lab.glide.point == lab.start, "keyboard reset")
 	var viewport := root.get_visible_rect().size
-	for gesture in 3:
+	for gesture in 2:
 		for pressed in [true, false]:
 			for i in 2:
 				_aim(0, -20 if i else 36)

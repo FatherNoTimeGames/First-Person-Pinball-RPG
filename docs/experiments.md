@@ -4,28 +4,27 @@
 
 **Phase 1** implements the first standstill trial. Tuning is provisional. See the [launch guide](phase-1.md) for the controls and test setup. Phase 2 adds the [carve trial](phase-2.md). Later tests remain proposals.
 
-## First decision to test · How does the player let go?
+## Loading and release
 
-At rest, dropping two cables before they have done any work leaves the player at rest. Separate releasing the brace from ordinary detachment. The same rule must work in open space and at the starting end.
+**Phase 2.2 trial** · The earlier paired tap let the player inspect a stored charge. Releasing a held pair now fires the slingshot directly, removing the extra tap and the timing window. Both lines must have enough tension. Release one first to freeze that line while the other keeps charging. Launch on the last release. Focus loss, a controller disconnect or clearing the brace disarms the launch. Opposing pulls that cancel leave the player braced. [Input guide](phase-1.md)
 
-**Confirmed for the first playable test with two fixed surfaces.**
+**Provisional tuning** · Each winch tracks its own time under load. On **Slingshot**, **Hold Seconds** is the 0.21 s hold threshold and **Full Load Seconds** adds 1.65 s from empty to full. With normalized time `t` and **Load Resistance** `r`, tension is `t × (1 + r × (1 − t))`. At 0.65 resistance, equal quarters of the hold reach roughly 37%, 66%, 87% and 100%. Set resistance to zero for a linear comparison. The launch still uses the displayed tension. The full-force rating stays unchanged.
 
-1. Set each line independently. For this trial a held firing press only fires. Let it up and hold again to reel. This leaves time to aim the second shot.
-2. At rest with both lines set, brace automatically. Hold either trigger to reel against the brace and load that side. Release it to stop reeling and keep the line attached. Loading the other side changes the forecast. Show the two loads separately.
-3. With both lines loaded, try tapping both triggers together. Release the brace and let the two lines accelerate the player before they detach together. The laser shows that same result before the taps. A weak pull previews a short glide. If the pulls almost cancel, keep the brace until the player adjusts. Never substitute camera forward.
-4. Outside this loaded state, ordinary taps stay independent. During loading, try a lone tap to drop that line and cancel the brace safely. Check that the other stays attached and a slightly staggered pair of taps does not spoil a launch.
+**Why separate cuts?** X and B let the player cut a swinging cable immediately, including mid-reel. B at rest clears a bad setup without sending the player back to the start. Check accidental launches and whether B changes jobs predictably as the player coasts to rest.
 
-**Why start here?** Both trigger releases still stop reeling. The player can pause to read the laser. The cost is distinguishing a paired tap from two separate actions. Keep any timing allowance local to the braced state so an ordinary swing exit stays responsive.
+## Wrapping and reach
 
-**Alternative if it fails**
+**Confirmed direction** · A bumper temporarily redirects the pull without replacing the original anchor. As the player passes the bumper, the last point of contact becomes the effective anchor. As the player swings back, each cleared contact falls away. The original latch stays put unless the player cuts it or the cable runs out.
 
-- If paired taps are awkward, try releasing both triggers after a deliberate two-line hold. This is one continuous gesture but risks launching when the player meant to stop reeling. Test asymmetric loading and partial release before adopting it.
+**Provisional model** · [Cable routing](../player/cable_route.gd) measures the straight sections and circular arcs. It remembers which side of each bumper the cable took and updates the tangent to the player. Height contributes to the length. A high line can clear the cylinders or pass over a top rim. Guides have no friction. Slack exerts zero force. The launch, swing and both previews use the same geometry. The map shows the whole route and the first-person cable points toward its nearest contact.
+
+**Provisional reach** · **Slingshot → Max Anchor Distance** starts at 56 m. This keeps both side walls and the first pair available from the start while ruling out shots straight to the far end. An initial hit must be within range. When the full path exceeds the limit, only that line drops. Test whether the extra length around a cylinder makes the cutoff feel too abrupt.
 
 ## How the launch works
 
 **Confirmed direction** · Distance and tension both matter. **Provisional model** · Each line behaves like an elastic cable. The [launch simulation](../player/elastic_launch.gd) measures the full three-dimensional distance from the player to each anchor. Loading shortens the unstretched length. At equal tension a longer cable stretches farther, stores more energy and can pull over a longer distance.
 
-For a stretched length `d`, loaded force `F` and axial rigidity `EA`, the unstretched length is `L = d / (1 + F / EA)`. The initial stored energy is `F × (d − L) / 2`. During the pull the current tension is `max(0, EA × (current length / L − 1))`. The two forces point toward their individual anchors. Only their horizontal sum accelerates the player. Equal opposing pulls can cancel even with substantial energy stored.
+For a stretched length `d`, loaded force `F` and axial rigidity `EA`, the unstretched length is `L = d / (1 + F / EA)`. The initial stored energy is `F × (d − L) / 2`. During the pull the current tension is `max(0, EA × (current length / L − 1))`. Each force points toward the nearest contact on that cable. Only their horizontal sum accelerates the player. Equal opposing pulls can cancel even with substantial energy stored.
 
 The launch preview and the release use the same sampled path. Drop both lines when they stop adding speed or on first contact with a wall or bumper, with a two-second simulation limit. A cable that goes slack contributes zero force. The player coasts from the release point and drag then applies. This first test uses ideal massless cables, fixed height and no damping during the pull. Material properties, player mass and the automatic release timing are tuning choices.
 
@@ -33,7 +32,7 @@ The launch preview and the release use the same sampled path. Drop both lines wh
 
 **Confirmed direction** · The first carve room left too little time to choose another line. Give the player more space and gentler resistance. Keep the elastic launch settings, reel, arc assist and rebound retention. Longer lines can still produce a faster launch at equal load.
 
-**Provisional Phase 2.1 layout** · The floor grows from 42 × 26 m to 108 × 60 m. Height stays at 18 m. Four mirrored pairs of fixed cylinders give close targets even in the wider chamber. Leave the center lane clear. Each accepts a grapple at the visible surface and reflects the player's velocity about the contact normal with the same 85% speed retention as the walls. There is no additional kick or score.
+**Provisional Phase 2.2 layout** · The floor grows from 108 × 60 m to 156 × 84 m. Height stays at 18 m. Six mirrored pairs of fixed cylinders give close targets even in the wider chamber. Leave the center lane clear. Each accepts a grapple at the visible surface and reflects the player's velocity about the contact normal with the same 85% speed retention as the walls. There is no additional kick or score.
 
 **Provisional glide** · [Glide](../player/glide.gd) applies 3.2 m/s² of drag at and above 24 m/s. Below that speed the braking force eases linearly with speed, approaching 2.56 m/s² near rest. This gives the player longer to choose a grapple and keeps a finite stop. A rebound or a release uses the new speed immediately. The forecast integrates the same curve and sweeps the same body radius against the walls and [bumpers](../room/bumper_field.gd).
 
@@ -60,7 +59,7 @@ Expose frequent adjustments in the Godot Inspector. Add each group when its chec
 
 | Responsibility | What to vary independently |
 | --- | --- |
-| Controller | Tap window, hold threshold, trigger dead zone, turn duration and side selection. Both triggers use identical rules with separate state. |
+| Controller | Cut buttons, hold threshold, trigger dead zone, turn duration and side selection. Both triggers use identical rules with separate state. |
 | Motion and contact | Drag, rest threshold, player mass and rebound retention. Looking cannot write velocity. |
 | Cable and launch | Reach, reel rate, stretch and damping, loaded stretch, launch strength and push along the arc. Test the push off and cap its contribution as speed rises. |
 | Camera and cues | Look response, optional follow strength, preview length and exit cue. Forecast from the same motion rules as play. |

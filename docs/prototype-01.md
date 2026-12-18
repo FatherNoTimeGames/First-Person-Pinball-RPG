@@ -8,7 +8,7 @@
 
 Start still at the near end of the [expanded gray room](experiments.md#arena-and-glide). Use fixed round bumpers to offer closer catches. Give both side walls broad, uninterrupted stretches within grapple reach. Leave the center clear. Paint left and right bands on the far wall. Give the wall a vertical seam between the bands and put a few stripes along the room so the player can judge drift. All paint is a landmark. Nothing snaps to it.
 
-For a left opening, attach to the left wall near 03 and the right wall near 06. Adjust the balance of the pulls and launch. Mirror the distances for the right route. In Phase 2, catch a bumper or side wall as you pass it and vary the release timing to change the finish.
+For a left opening, attach to the left wall near 03 and the right wall near 07. Adjust the balance of the pulls and launch. Mirror the distances for the right route. In Phase 2, catch a bumper or side wall as you pass it and vary the release timing to change the finish.
 
 ## Playable sequence
 
@@ -24,7 +24,7 @@ Use a controller. Repeat a missed pass immediately with a room reset. Each step 
 
 ### 2 · Carve and release
 
-Take the same opening twice. Catch the same surface at the same stripe. On the first pass leave the line long. On the second, reel, stop reeling, then resume. Call which side of the seam the next wall hit will land on before detaching. Look away from travel during one pass.
+Take the same opening twice. Catch the same surface at the same stripe. On the first pass leave the line long. On the second, reel, stop reeling, then resume. Call which side of the seam the next wall hit will land on before detaching. Look away from travel during one pass. Check that a bend changes the direction of pull and disappears when the cable clears the bumper.
 
 **Pass when** the wide turn can gain speed without reeling, the tight turn changes the route intentionally and each ordinary release carries the speed and heading shown. Check an early and a late exit. If the player must point the camera down the path to judge it, revisit the cues.
 

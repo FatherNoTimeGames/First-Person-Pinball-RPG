@@ -1,5 +1,5 @@
 extends SceneTree
-## Phase 2.1 integration tests on the live arena and drag defaults.
+## Phase 2.1 reference arena with the current release and cable rules.
 const LAB := preload("res://room/launch_lab.tscn")
 const FloorPlane = preload("res://player/floor_plane.gd")
 const DT := 1.0 / 120.0
@@ -29,6 +29,8 @@ func _record() -> void:
 
 func _run() -> void:
 	lab = LAB.instantiate()
+	lab.get_node("Chamber").dimensions = Vector3(60, 18, 108)
+	lab.get_node("Slingshot").full_load_seconds = 1.0
 	root.add_child(lab)
 	lab.set_physics_process(false)
 	lab.glide.bounced.connect(_record)
@@ -152,6 +154,9 @@ func _brace(a: Vector2, b: Vector2, pitch := 0.0) -> void:
 	_trigger(0, true)
 	_trigger(1, true)
 	_advance(156)
+
+
+func _release() -> void:
 	_trigger(0, false)
 	_trigger(1, false)
 
@@ -161,18 +166,30 @@ func _launches() -> void:
 		_start(lab.start, Vector2.ZERO)
 		_brace(Vector2(15, side * 30), Vector2(33, -side * 30))
 		var hit: Vector2 = lab.forecast()
-		_tap(0)
-		_tap(1)
+		_release()
 		_advance(650)
 		_check(contact.distance_to(hit) < 0.002, "03 and 06 forecast")
-		_check(absf(contact.x - 107.55) < 0.01 and contact.y * side > 7, "clear opening")
+		# With wrapping the 03/06 shot bends during the pull and hits the inner pair.
+		_check(lab.glide.at_bumper(contact) and contact.y * side > 7, "wrapped launch")
+		_start(lab.start, Vector2.ZERO)
+		_brace(Vector2(27, side * 30), Vector2(69, -side * 30))
+		hit = lab.forecast()
+		_release()
+		_advance(650)
+		_check(
+			(
+				contact.distance_to(hit) < 0.002
+				and absf(contact.x - 107.55) < 0.01
+				and contact.y * side > 7
+			),
+			"clear mirrored opening"
+		)
 	# A pair aimed over a nearby bumper pulls the body into its side before release.
 	_start(Vector2(19, 13), Vector2.ZERO)
 	_brace(Vector2(60, 13), Vector2(60, 13), 40.0)
 	var target: Vector2 = lab.forecast()
 	_check(lab.glide.at_bumper(target), "pull previews bumper")
-	_tap(0)
-	_tap(1)
+	_release()
 	_check(lab.pull != null and lab.pull.positions[-1].distance_to(target) < 0.001, "pull clips")
 	_advance(60)
 	_check(contact.distance_to(target) < 0.001 and after.x < 0.0, "pull hands off rebound")
@@ -184,8 +201,7 @@ func _turns() -> void:
 		_start(lab.start, Vector2.ZERO)
 		_brace(Vector2(24, -13), Vector2(24, 13))
 		_check(absf(lab.sling.prediction().length() - 23.11) < 0.05, "bumper pair launch speed")
-		_tap(0)
-		_tap(1)
+		_release()
 		_advance(120)
 		_aim(Vector2(24, 13))
 		_tap(1)
@@ -209,7 +225,7 @@ func _turns() -> void:
 		else:
 			wide = v
 			_check(wide.y > 0 and wide.length() > lab.catch_speed, "wide carve gains speed")
-		_tap(1)
+		lab._retract(1)
 		_check(lab.glide.velocity == v and not lab.sling.swinging(), "clean exit")
 
 

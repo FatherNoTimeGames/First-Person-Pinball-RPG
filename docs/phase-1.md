@@ -12,17 +12,20 @@ Extract the project ZIP or clone the repository. In Godot 4.8 Standard, import [
 | --- | --- | --- | --- |
 | Aim freely | Right stick | Mouse or WASD | Drag in the room |
 | Left / right line | LT / RT | Left / right click or Q / E | Lower left / right pads |
-| Reset | Y or top face button | R | Upper left panel |
+| Clear both at rest | B | B | Clear Both |
+| Cut the left line | X | X | Cut Left |
+| Cut the right line in motion | B | B | Cut Right |
+| Restart the room | Y or top face button | R | Upper left panel |
 
 Esc frees the desktop mouse. Click to capture it again.
 
 ## First run
 
-1. Aim at the left wall near **03**. Tap LT. Aim at the right wall near **06** and tap RT. The room braces you automatically. Try the opposite trigger order next time.
-2. **Press again** and hold both triggers until both meters fill. Let go. The load stays put. Each meter shows the actual cable length in metres and the fraction of full tension. Holding either side separately changes its share of the pull. A held firing press only attaches.
-3. Look at the far wall. The white reticle aims a grapple. The green ring predicts the next contact or the stopping point of a short launch. EXIT shows the forecast speed when the cables let go. The overhead map keeps the start at the bottom. The white arrow shows your view direction and the green line shows your route.
-4. **Tap both triggers together** to release the brace. The cables pull briefly and drop automatically. A single tap drops just that line and clears the stored load. If both pulls cancel, replace one anchor or change the balance. A weak shot may stop before reaching a wall.
-5. Watch the first rebound without turning. Drag should stop you in the room. Aim back toward the starting end and launch again without resetting.
+1. Aim level at **03** on the left wall. The green circle means the visible point is usable. A red X means it is out of reach or too nearly vertical. Tap LT, then aim at **07** on the right wall and tap RT. The room braces you automatically.
+2. Hold both triggers. The last part of the charge takes longer. You can also keep both firing presses held after setting the second point. To cancel, press B before letting go. Both lines retract and you stay where you are.
+3. While holding, look at the green trajectory ring and check EXIT for the predicted speed. The white arrow on the map follows your view. Release one trigger early to freeze that side while the other continues to load.
+4. **Release both to launch.** The final release starts the pull if both lines have enough tension. There is no second tap. Weak or opposing loads can keep you braced. Clear and try a different balance.
+5. Watch the first rebound without turning. Wait for the glide to stop, aim back toward the starting end and use the same launch again.
 
 For the right route, mirror the two anchor distances. The numbers and wall bands are landmarks. You can still attach to the ceiling and floor. Only the horizontal component of the pull sets your heading. Your height never changes. For this launch test, leave the lines free during the glide. The [Phase 2 test](phase-2.md) adds in-flight grapples.
 
@@ -37,12 +40,12 @@ Open the launch scene and select **Glide**. Change **Drag** from **3.2** to **2.
 | Scene node | Inspector controls |
 | --- | --- |
 | LaunchLab / Chamber | Start distance, lateral offset, fixed eye height (default 1.65 m) and [room and bumper settings](experiments.md#arena-and-glide) |
-| Controls | Stick speed, dead zone, mouse and touch sensitivity |
-| Slingshot | Tap timing, load duration, thresholds, player mass, full tension per line and strain at full load |
+| Controls | Cut buttons, stick speed, dead zone, mouse and touch sensitivity |
+| Slingshot | Hold threshold, load duration, resistance, maximum reach, player mass, full tension per line and strain at full load |
 | Glide | Drag, drag taper, peak speed, rebound speed retention, radius and stopping threshold |
 | View / Overlay / Instruments / Feedback | Field of view, overhead map opacity and sound level on their respective nodes |
 
-The initial hold threshold is 0.21 s. Both loaded taps must finish within 0.17 s of each other. These values are provisional. If a launch accidentally detaches one line, try changing **Pair Window** before changing the hold threshold.
+Tune the [loading curve and cable reach](experiments.md#loading-and-release) on Slingshot. Use the green reticle to check reach even while gliding.
 
 ## Verification
 

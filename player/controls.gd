@@ -1,6 +1,7 @@
 extends Node
 ## Convert each physical control into a press and a release before the grapple reads it.
 signal trigger(index: int, down: bool)
+signal retract_requested(index: int)
 signal reset_requested
 signal interrupted
 
@@ -10,7 +11,13 @@ const ACTIONS = [&"grapple_left", &"grapple_right"]
 @export_range(0.01, 0.5, 0.01) var mouse_degrees: float = 0.12
 @export_range(0.01, 0.6, 0.01) var touch_degrees: float = 0.16
 @export_range(0.05, 0.4, 0.01) var stick_dead_zone: float = 0.16
+@export_group("Retract")
+@export var left_button: JoyButton = JOY_BUTTON_X
+@export var right_button: JoyButton = JOY_BUTTON_B
+@export var left_key: Key = KEY_X
+@export var right_key: Key = KEY_B
 var device := Device.PAD
+var can_retract: Callable
 var angles := Vector2.ZERO
 var held := [false, false]
 var fingers := {}
@@ -90,6 +97,11 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("reset_room"):
 		reset_requested.emit()
 		return
+	if event.is_pressed() and not event.is_echo():
+		var cut := _cut_index(event)
+		if cut >= 0:
+			retract_requested.emit(cut)
+			return
 	for i in 2:
 		if event.is_action(ACTIONS[i]):
 			if event is InputEventJoypadMotion:
@@ -98,6 +110,18 @@ func _input(event: InputEvent) -> void:
 				_edge(i, event.axis_value > (limit * 0.55 if held[i] else limit))
 			elif not event.is_echo():
 				_edge(i, event.is_pressed())
+
+
+func _cut_index(event: InputEvent) -> int:
+	for i in 2:
+		if event is InputEventJoypadButton and event.button_index == [left_button, right_button][i]:
+			return i
+		if (
+			event is InputEventKey
+			and [left_key, right_key][i] in [event.physical_keycode, event.keycode]
+		):
+			return i
+	return -1
 
 
 func _touch(event: InputEvent) -> void:
@@ -115,9 +139,19 @@ func _touch(event: InputEvent) -> void:
 	var p: Vector2 = event.position
 	if p.x < 230 and p.y < 96:
 		reset_requested.emit()
+	elif retract_pad(0, size).has_point(p):
+		retract_requested.emit(0)
+	elif retract_pad(1, size).has_point(p):
+		retract_requested.emit(1)
 	elif p.y > size.y - 135 and (p.x < 320 or p.x > size.x - 320):
 		var key := 0 if p.x < size.x * 0.5 else 1
 		fingers[event.index] = key
 		_edge(key, true)
 	else:
 		fingers[event.index] = -1
+
+
+func retract_pad(index: int, size: Vector2) -> Rect2:
+	if can_retract.is_valid() and not can_retract.call(index):
+		return Rect2()
+	return Rect2(26 if index == 0 else size.x - 174, size.y - 196, 148, 58)

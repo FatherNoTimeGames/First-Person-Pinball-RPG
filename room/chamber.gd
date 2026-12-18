@@ -7,7 +7,7 @@ const FINISH = preload("res://room/chamber.gdshader")
 const BumperField = preload("res://room/bumper_field.gd")
 const BUMPER_FINISH = preload("res://room/bumper.gdshader")
 
-@export var dimensions := Vector3(60, 18, 108):
+@export var dimensions := Vector3(84, 18, 156):
 	set(value):
 		dimensions = value.max(Vector3(12, 10, 14))
 		if is_inside_tree():
@@ -31,7 +31,14 @@ const BUMPER_FINISH = preload("res://room/bumper.gdshader")
 			_refresh()
 ## Each pair is (metres down the room, metres either side of the center lane).
 @export var bumper_pairs := PackedVector2Array(
-	[Vector2(24, 13), Vector2(50, 20), Vector2(76, 8), Vector2(92, 22)]
+	[
+		Vector2(24, 13),
+		Vector2(50, 20),
+		Vector2(76, 8),
+		Vector2(92, 22),
+		Vector2(118, 15),
+		Vector2(140, 30)
+	]
 ):
 	set(value):
 		bumper_pairs = value

@@ -69,10 +69,10 @@ func _draw() -> void:
 		for i in 2:
 			var line = lab.sling.lines[i]
 			if line.attached:
-				_cable(i, line.anchor)
+				_cable(i, line.route.lead)
 	if show_path:
 		_laser(end)
-	_reticle(not still or target.is_finite())
+	_reticle(target.is_finite())
 	_map(end, show_path, target, arc)
 	_heading(v.length(), still)
 	for i in 2:
@@ -86,11 +86,11 @@ func _draw() -> void:
 
 
 func _heading(speed: float, still: bool) -> void:
-	var reset: String = ["Y   RESET", "R   RESET", "TAP TO RESET"][lab.controls.device]
+	var reset: String = ["Y   RESTART", "R   RESTART", "TAP TO RESTART"][lab.controls.device]
 	_panel(Vector2(26, 24), 204, 68, INK)
 	for x in [43, 50, 57]:
 		draw_line(Vector2(x, 54), Vector2(x + 7, 38), BEAM, 4.0, true)
-	_label("CARVE LAB  /  2.1", Vector2(77, 53), 15, CHALK)
+	_label("CARVE LAB  /  2.2", Vector2(77, 53), 15, CHALK)
 	_label(reset, Vector2(44, 79), 13, SOFT)
 	var origin := Vector2(size.x - 185, 250)
 	_panel(origin, 159, 36, INK)
@@ -137,7 +137,10 @@ func _map(end: Vector2, show_path: bool, target: Vector3, arc: PackedVector2Arra
 		var line = lab.sling.lines[i]
 		if line.attached:
 			var anchor := base + _overhead(FloorPlane.project(line.anchor)) * factor
-			draw_line(player, anchor, LINES[i], 1.7, true)
+			var cable := PackedVector2Array()
+			for point in line.route.map_path(line.anchor, lab.glide.point, lab.chamber.field):
+				cable.append(base + _overhead(point) * factor)
+			draw_polyline(cable, LINES[i], 1.7, true)
 			draw_circle(anchor, 3.5, LINES[i], true, -1, true)
 	if show_path:
 		var endpoint := base + _overhead(end) * factor
@@ -175,10 +178,15 @@ func _overhead(point: Vector2) -> Vector2:
 
 func _reticle(valid: bool) -> void:
 	var center := size * 0.5
-	var tint := CHALK if valid else Color("ff644a")
+	var tint := Color("62ffbe") if valid else Color("ff795f")
+	if valid:
+		draw_circle(center, 10, INK, false, 4, true)
+		draw_circle(center, 10, tint, false, 2, true)
 	for d in [Vector2.RIGHT, Vector2.UP, Vector2.LEFT, Vector2.DOWN]:
-		draw_line(center + d * 7, center + d * 15, INK, 4.0, true)
-		draw_line(center + d * 7, center + d * 15, tint, 2.0, true)
+		var dir: Vector2 = d if valid else d.rotated(PI * 0.25)
+		var inner := 10 if valid else 3
+		draw_line(center + dir * inner, center + dir * 16, INK, 4.0, true)
+		draw_line(center + dir * inner, center + dir * 16, tint, 2.0, true)
 	draw_circle(center, 3.4, INK, true, -1, true)
 	draw_circle(center, 1.9, tint, true, -1, true)
 
@@ -262,8 +270,14 @@ func _line_meter(index: int, still: bool) -> void:
 		status = "TAUT" if line.tension > 0.001 else "SLACK"
 		if line.reeling:
 			status = "REELING" if line.tension < lab.swing.reel_stall_load else "AT LIMIT"
-	if lab.pull != null:
+	if lab.pull != null and line.attached:
 		status = "PULLING" if line.tension > 0.001 else "SLACK"
+	if lab.controls.device == lab.controls.Device.TOUCH and lab.pull == null:
+		if lab.can_retract(index):
+			var pad: Rect2 = lab.controls.retract_pad(index, size)
+			var action := "CUT LEFT" if index == 0 else ("CLEAR BOTH" if still else "CUT RIGHT")
+			_panel(pad.position, pad.size.x, pad.size.y, INK)
+			_label(action, pad.get_center() + Vector2(0, 6), 16, color, true)
 	var keybox := Rect2(p + Vector2(15, 13), Vector2(61, 34))
 	draw_rect(keybox, color, lit, -1.0 if lit else 2.0)
 	_label(button, keybox.get_center() + Vector2(0, 6), 16, INK if lit else color, true)
@@ -296,6 +310,7 @@ func _prompt(still: bool, valid: bool, speed: float) -> void:
 	var title := "SET TWO ANCHORS"
 	var tip := aim + "    /    " + left + " and " + right + " to latch"
 	var ready := false
+	var clear := "Clear both" if mode == 2 else "B to clear"
 	if lab.pull != null:
 		title = "LAUNCHING"
 		tip = "Cables releasing"
@@ -308,7 +323,8 @@ func _prompt(still: bool, valid: bool, speed: float) -> void:
 		)
 		if sling.lines[0].reeling or sling.lines[1].reeling:
 			title = "REELING"
-		tip = which + "    /    Hold to reel    /    Tap to detach"
+		var cuts := "X left   B right" if mode != 2 else "Tap Cut to detach"
+		tip = "Hold " + which + " to reel    /    " + cuts
 	elif not still:
 		title = "COASTING"
 		if lab.release_speed > 0:
@@ -319,38 +335,26 @@ func _prompt(still: bool, valid: bool, speed: float) -> void:
 		tip = "Click to capture"
 	elif sling.braced():
 		title = "LOAD BOTH LINES"
-		tip = "Hold " + pair + "    /    Release to keep tension"
-		if sling.ready_pair():
+		tip = "Hold " + pair + "    /    " + clear
+		if sling.ready_pair() and sling.paired_hold:
 			title = "READY TO LAUNCH"
-			tip = "Tap " + pair + " together to release"
+			tip = "Release both to launch    /    " + clear
 			ready = true
 			var end: Vector2 = lab.forecast()
 			if lab.glide.at_bumper(end):
 				title = "BUMPER AHEAD"
 			elif lab.glide.bounds.grow(-0.01).has_point(end):
 				title = "COAST TO STOP"
-				tip = "Hold for more power or tap " + pair + " to launch"
-				if sling.lines[0].tension >= 1.0 and sling.lines[1].tension >= 1.0:
-					tip = "Tap " + pair + " to launch or one to replace it"
 			if speed < sling.minimum_speed:
 				title = "TOO LITTLE PULL"
-				tip = "Adjust tension or tap one line to replace it"
-				ready = false
-			elif sling.lines[0].down or sling.lines[1].down:
-				var full: bool = sling.lines[0].tension >= 1.0 and sling.lines[1].tension >= 1.0
-				title = "FULL TENSION" if full else "LOADING"
-				tip = (
-					"Let go to keep the load"
-					if full
-					else "Hold for more power    /    Release to keep tension"
-				)
+				tip = "Adjust tension    /    " + clear
 				ready = false
 	elif not valid:
-		title = "NO HORIZONTAL PULL"
-		tip = "Aim away from directly above or below you"
+		title = "OUT OF REACH"
+		tip = "Aim for a green circle within %.0f m" % sling.max_anchor_distance
 	elif sling.lines[0].attached or sling.lines[1].attached:
 		title = "SET SECOND ANCHOR"
-		tip = "Aim elsewhere    /    Tap " + (right if sling.lines[0].attached else left)
+		tip = "Tap " + (right if sling.lines[0].attached else left) + "    /    " + clear
 	var center := Vector2(size.x * 0.5, size.y - 64)
 	var width := minf(480.0, size.x - 632.0)
 	_panel(center - Vector2(width * 0.5, 38), width, 76, INK)
@@ -367,7 +371,7 @@ func _swing_key() -> void:
 		draw_line(pos + Vector2(17, 46), pos + Vector2(58, 46), ARC, 3, true)
 		_label("Stay attached", pos + Vector2(69, 51), 14, CHALK)
 	draw_dashed_line(pos + Vector2(17, 71), pos + Vector2(58, 71), BEAM, 2.5, 6)
-	_label("Release both" if both else "Release now", pos + Vector2(69, 76), 14, CHALK)
+	_label("Cut both" if both else "Cut now", pos + Vector2(69, 76), 14, CHALK)
 
 
 ## Project the actual floor path below the player, clipping each segment at the eye.

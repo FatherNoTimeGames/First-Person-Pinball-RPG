@@ -25,11 +25,13 @@ func _ready() -> void:
 	# Keep working state private to each room while exposing the preset in the editor.
 	swing = swing.duplicate() if swing != null else Swing.new()
 	controls.trigger.connect(_trigger)
+	controls.retract_requested.connect(_retract)
+	controls.can_retract = can_retract
 	controls.reset_requested.connect(reset_room)
 	controls.interrupted.connect(sling.cancel_inputs)
 	sling.launched.connect(_launch)
 	sling.latched.connect(feedback.latch)
-	sling.dropped.connect(feedback.drop)
+	sling.dropped.connect(_on_drop)
 	sling.loaded.connect(feedback.full)
 	glide.bounced.connect(_rebound)
 	hud.lab = self
@@ -65,12 +67,30 @@ func _trigger(index: int, down: bool) -> void:
 	if not was_swinging and sling.swinging():
 		catch_speed = glide.velocity.length()
 		release_speed = 0.0
-	elif was_swinging and not sling.swinging():
+
+
+func can_retract(index: int) -> bool:
+	if pull != null:
+		return false
+	return sling.lines[index].attached or (index == 1 and at_rest() and sling.lines[0].attached)
+
+
+func _retract(index: int) -> void:
+	if not can_retract(index):
+		return
+	sling.set_flight(not glide.at_rest())
+	sling.retract(index)
+
+
+func _on_drop(index: int) -> void:
+	feedback.drop(index)
+	if sling.in_flight and not sling.swinging():
 		release_speed = glide.velocity.length()
 
 
 func aim_point() -> Vector3:
-	return chamber.hit(view.position, -view.basis.z)
+	var hit: Vector3 = chamber.hit(view.position, -view.basis.z)
+	return hit if sling.can_reach(hit) else Vector3.INF
 
 
 func at_rest() -> bool:
@@ -111,7 +131,14 @@ func _physics_process(delta: float) -> void:
 		glide.velocity = pull.sample(pull.velocities, pull_time)
 		var tension := pull.sample(pull.loads, pull_time)
 		for i in 2:
-			sling.lines[i].tension = tension[i]
+			var line = sling.lines[i]
+			line.tension = tension[i]
+			if line.attached:
+				line.route.update(
+					line.anchor, FloorPlane.world_at(glide.point, eye_height), glide.field
+				)
+				if pull_time >= pull.drop_times[i]:
+					sling.detach(i)
 		if pull_time >= pull.duration():
 			sling.reset()
 			pull = null

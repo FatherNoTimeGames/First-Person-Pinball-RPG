@@ -48,6 +48,7 @@ func advance(motion: Glide, rig: Slingshot, delta: float) -> void:
 
 func _move(motion: Glide, lines: Array, rig: Slingshot, delta: float) -> void:
 	var remaining := delta
+	_route_lines(motion, lines, rig)
 	while remaining > 0.0000001 and not motion.at_rest():
 		var dt := minf(remaining, SUBSTEP)
 		remaining -= dt
@@ -55,16 +56,16 @@ func _move(motion: Glide, lines: Array, rig: Slingshot, delta: float) -> void:
 		var speed := velocity.length()
 		var force := Vector2.ZERO
 		var assist := Vector2.ZERO
-		var eye := FloorPlane.world_at(motion.point, rig.origin.y)
 		for line: Slingshot.Line in lines:
 			if not line.attached:
 				continue
-			var offset := line.anchor - eye
-			var length := offset.length()
+			var route := line.route
+			var length := route.length
 			var winding := line.reeling
 			if winding:
 				# Do not lengthen a line latched closer than the minimum reel radius.
-				var shortest := sqrt(offset.y * offset.y + minimum_radius * minimum_radius)
+				var vertical := line.anchor.y - rig.origin.y
+				var shortest := Vector2(route.fixed_span + minimum_radius, vertical).length()
 				var power := clampf((reel_stall_load - line.tension) / 0.35, 0.0, 1.0)
 				line.rest_length = minf(
 					line.rest_length, maxf(shortest, line.rest_length - reel_speed * power * dt)
@@ -73,7 +74,7 @@ func _move(motion: Glide, lines: Array, rig: Slingshot, delta: float) -> void:
 			line.tension = 0.0
 			if extension < 0.0 or length < 0.0001:
 				continue
-			var inward := FloorPlane.project(offset) / length
+			var inward := route.inward
 			var radial_speed := -velocity.dot(inward)
 			# Soft catch, with a stiffness ceiling for very short lines.
 			var k := rig.full_tension_n / (swing_strain * maxf(line.rest_length, 1.0))
@@ -93,6 +94,23 @@ func _move(motion: Glide, lines: Array, rig: Slingshot, delta: float) -> void:
 		var acceleration := force / rig.player_mass_kg + assist.limit_length(1.0) * arc_push * fade
 		motion.velocity += acceleration * dt
 		motion.step(dt)
+		_route_lines(motion, lines, rig)
+
+
+## Check both on entry and after each substep. Forecasts own private routes and
+## never emit a detach event or change either of the player's live lines.
+func _route_lines(motion: Glide, lines: Array, rig: Slingshot) -> void:
+	var eye := FloorPlane.world_at(motion.point, rig.origin.y)
+	for i in 2:
+		var line: Slingshot.Line = lines[i]
+		if not line.attached:
+			continue
+		line.route.update(line.anchor, eye, motion.field)
+		if line.route.length > rig.max_anchor_distance:
+			if motion == _probe:
+				line.attached = false
+			else:
+				rig.detach(i)
 
 
 ## Assumes the current reel inputs stay constant. Stop at the first wall or bumper.
@@ -115,6 +133,7 @@ func forecast(motion: Glide, rig: Slingshot) -> PackedVector2Array:
 		var copy: Slingshot.Line = _copies[i]
 		copy.attached = source.attached
 		copy.anchor = source.anchor
+		copy.route.copy_from(source.route)
 		copy.rest_length = source.rest_length
 		copy.reeling = source.reeling
 		copy.tension = source.tension

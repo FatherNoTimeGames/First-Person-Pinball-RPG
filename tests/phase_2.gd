@@ -19,6 +19,7 @@ func _run() -> void:
 	lab.get_node("Chamber").bumpers_enabled = false
 	lab.get_node("Glide").drag = 6.0
 	lab.get_node("Glide").drag_taper = 0.0
+	lab.get_node("Slingshot").full_load_seconds = 1.0
 	root.add_child(lab)
 	lab.set_physics_process(false)
 	lab.glide.bounced.connect(_record)
@@ -92,7 +93,7 @@ func _turns() -> void:
 	_aim(143, 70)
 	_check(lab.glide.velocity == wide and lab.glide.point == original, "view and speed independent")
 	var target: Vector2 = lab.forecast()
-	_tap(1)
+	lab._retract(1)
 	_check(
 		lab.glide.velocity == wide and not lab.sling.swinging(),
 		"release preserves velocity exactly"
@@ -106,7 +107,7 @@ func _turns() -> void:
 	_tap(1)
 	_advance(24)
 	var early: Vector2 = lab.forecast()
-	_tap(1)
+	lab._retract(1)
 	_advance(260)
 	_check(
 		first_hit.distance_to(early) < 0.002 and early.distance_to(target) > 6,
@@ -180,8 +181,8 @@ func _reel() -> void:
 	lab.controls._clear()
 	_check(not line.reeling and line.attached, "focus interruption stops reeling")
 	_trigger(0, false)
-	_tap(0)
-	_check(not lab.sling.swinging(), "can tap after interruption")
+	lab._retract(0)
+	_check(not lab.sling.swinging(), "can cut after interruption")
 
 
 func _dual() -> void:
@@ -197,7 +198,7 @@ func _dual() -> void:
 	_check(absf(lab.glide.point.y) < 0.001, "opposed pulls are symmetric")
 	var v: Vector2 = lab.glide.velocity
 	var tension: float = lab.sling.lines[1].tension
-	_tap(0)
+	lab._retract(0)
 	_check(
 		(
 			not lab.sling.lines[0].attached
@@ -206,10 +207,10 @@ func _dual() -> void:
 		),
 		"detach only selected cable"
 	)
-	_check(lab.glide.velocity == v and lab.sling.pending == -1, "no tap delay in flight")
+	_check(lab.glide.velocity == v, "cut retains momentum")
 	_advance(12)
 	_check(lab.glide.velocity.y < 0, "remaining cable still pulls")
-	_tap(1)
+	lab._retract(1)
 	_check(lab.pull == null and not lab.sling.swinging(), "ordinary detaches cannot fire a launch")
 
 
@@ -241,8 +242,6 @@ func _slack_and_recovery() -> void:
 	_advance(148)
 	_trigger(0, false)
 	_trigger(1, false)
-	_tap(0)
-	_tap(1)
 	_check(lab.pull != null, "ordinary standstill relaunch after drifting to rest")
 	lab.reset_room()
 	_check(
@@ -262,8 +261,6 @@ func _launch_into_turn() -> void:
 	_advance(156)
 	_trigger(0, false)
 	_trigger(1, false)
-	_tap(0)
-	_tap(1)
 	_advance(75)
 	_check(
 		lab.pull == null and lab.sling.in_flight and not lab.sling.swinging(),

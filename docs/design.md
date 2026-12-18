@@ -10,11 +10,11 @@ Look across the room while drifting past a wall. Catch it a little behind you. F
 
 - Play in first person in a 3D room. Skate on the floor. Movement, launch velocity and rebounds stay horizontal so the player can drift forward, backward and sideways without gaining or losing height. Eye height stays fixed even while looking up or down. Gentle drag brings an unpowered glide to rest anywhere.
 - Start still at one end. Choose two points, load the lines, see where they will send you and release. Offer multiple viable openings. Use the very same standstill slingshot after coming to rest elsewhere. No rail, cinematic or preset direction.
-- Every reachable surface accepts a grapple. Geometry stays fixed. Enemies are the only moving anchors. The grapple steers movement. There are no traditional flippers or player firearms.
+- Every reachable surface accepts a grapple. A cable can bend around fixed bumpers and straighten on the way back. Excess length releases that line. See [wrapping and reach](experiments.md#wrapping-and-reach). Geometry stays fixed. Enemies are the only moving anchors. The grapple steers movement. There are no traditional flippers or player firearms.
 - Latch distance, incoming speed and approach angle shape the turn. Give a normal catch a little stretch, with more available for a deliberate launch. The catch should settle quickly enough to plan the exit.
 - A wide swing must be able to build speed without reeling. Reeling tightens the turn and can build more speed. A normal detach preserves current velocity. Release timing should decide where you go.
 
-**Confirmed for Phase 2** · Catch and reel with either line during a glide. Both can be attached. A tap cuts only the selected line and preserves current velocity. The loaded pair gesture is exclusive to rest. See the [carve guide](phase-2.md).
+**Confirmed for Phase 2** · Catch and reel with either line during a glide. Both can be attached. Cutting a line preserves current velocity. The loaded pair gesture is exclusive to rest. See the [carve guide](phase-2.md).
 
 **Provisional** · A passive fixed cable can bend a glide in zero gravity but supplies no sustained speed gain. Test a tunable push along the existing arc while the line is taut. Compare with the push off. Check for endless acceleration and unwanted wobble.
 
@@ -24,14 +24,9 @@ Look across the room while drifting past a wall. Catch it a little behind you. F
 
 **Confirmed** · Controller first. LT and RT each own an identical, independent line. Aim the second while the first stays attached. Either line can be first.
 
-| State of that line | Input | Result |
-| --- | --- | --- |
-| Free | Tap or hold | Fire at the point under the reticle |
-| Attached | Tap | Detach only this line |
-| Attached | Hold | Reel this line in |
-| Reeling | Release | Stop reeling and stay attached. Hold again to resume |
+**Phase 2.2 control trial** · Set the two anchors, build tension and release the held pair to launch. Let the triggers handle reeling in motion and give each cable a separate cut button. [Controls and test sequence](phase-1.md) · [Rationale and tuning](experiments.md).
 
-The [loaded standstill pair](experiments.md) is the one exception to a single tap per line. Manual look has priority. Keep the horizon steady. Looking, including a quick 180° turn, never redirects momentum. A rebound must leave aim stable. Show a trajectory laser distinct from the aiming reticle, including the launch direction before release.
+Manual look has priority. Keep the horizon steady. Looking, including a quick 180° turn, never redirects momentum. A rebound must leave aim stable. Show a trajectory laser distinct from the aiming reticle, including the launch direction before release. The reticle reports whether the visible point is reachable.
 
 **Provisional** · Try a short attached arc alongside the immediate exit path. Try a gentle bias toward travel only when the player is neither looking manually nor lining up a shot. Drop the bias if it pulls aim off a surface.
 

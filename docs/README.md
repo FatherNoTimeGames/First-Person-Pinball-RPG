@@ -5,7 +5,7 @@ Start with [project status](status.md) for the current decision and audit record
 | Read | For |
 | --- | --- |
 | [Update instructions](updates.md) | Merge incremental ZIPs and preserve the existing project |
-| [Phase 2.1 carve guide](phase-2.md) | Test glide distance, catch a bumper and compare releases |
+| [Phase 2.2 carve guide](phase-2.md) | Test wrapping, cable reach, reeling and cuts |
 | [Phase 1 launch guide](phase-1.md) | Run the game, try two routes, change the feel and run the checks |
 | [Design direction](design.md) | Player experience, confirmed rules and unresolved choices |
 | [Prototype 01 · Choose a line](prototype-01.md) | Room, playable sequence and criteria for expansion |
