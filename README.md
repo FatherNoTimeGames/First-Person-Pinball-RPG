@@ -1,23 +1,21 @@
 # Hyperbounce
 
-**Working title · Prototype 01 · Phase 2.4**
+**Working title · Prototype 01 · Phases 2.5 and 3**
 
-Skate through a pinball arena in first person. Aim one grapple, carve around pillars and hop in any direction to clear a bumper or extend your line.
+Skate through a 200 × 200 m arena in first person. Charge one grapple, hop in any direction and feel the difference between towing a light enemy and carving around a heavy one.
 
-## Play in Godot
+## Play in Godot 4.8
 
-**Full project** · [Hyperbounce-2.4.zip](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/raw/refs/heads/main/updates/Hyperbounce-2.4.zip)
+**[Hyperbounce-3-update.zip](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/raw/refs/heads/main/updates/Hyperbounce-3-update.zip)** · For an existing Hyperbounce 2.4 project. Close Godot, extract into the folder containing `project.godot`, merge the folders and replace matching files. This single update includes both phases. The main scene, project settings and unrelated files stay in place. Keep a copy of any scripts you customized.
 
-Extract to an empty folder. In Godot 4.8, choose **Import**, select [project.godot](project.godot) and press **Play Project**. The single-grapple room opens directly. The ZIP includes the source, scene, guides and tests. A checkout of main is also ready to play.
+**[Hyperbounce-3.zip](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/raw/refs/heads/main/updates/Hyperbounce-3.zip)** · Complete source project. Extract into an empty folder and import [project.godot](project.godot). Press **Play Project**. A checkout of main is also ready to play.
 
-**Updating the standalone Single Grapple 2.3 project** · [Hyperbounce-2.4-update.zip](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/raw/refs/heads/main/updates/Hyperbounce-2.4-update.zip)
+## First pass
 
-Close Godot and extract into the folder containing `project.godot`. Merge folders and replace matching files. The scene stays in place. This patch includes `project.godot` for the title change, so keep a copy if you customized project settings. Keep the original two-grapple project in a separate folder.
+1. Aim at a red bumper. Hold **RT** to load the cable. Hold **LT** and move the left stick to adjust the green line. Center the stick and let go of LT. A flick now hops. Release RT briefly to watch the charge drop, squeeze it again and press **A** to launch. Swap LT and RT to try the other hand. **B** cuts or cancels.
+2. Press **Y** to reset. Aim at the green **LIGHT** target and try a full launch. Repeat with the purple **HEAVY** target. Watch how far each moves toward you.
+3. For a moving catch, aim down at the floor in the center lane, about three-quarters of the way to the targets. Charge and press **A**. Look at one target as you pass and squeeze a trigger. Release to pause the winch, then press **B** to coast. Repeat on the other side.
 
-## First run
+On touch, hold **GRAPPLE**, tap **LEAN L/R** to aim, swipe the hop pad to move, and tap **LAUNCH** to fire. Tap the top-left panel to reset.
 
-1. Aim at a red bumper. Hold **LT or RT** to charge. Nudge the left stick to angle the green guide past its edge. Center the stick and release the trigger.
-2. Flick the left stick to hop. Center it to rearm. During charge, hold the stick click **L3** as you tilt to hop. On touch, swipe from **SWIPE TO HOP**.
-3. Catch a pillar with either trigger. Release to coast on the line, hop outward, then squeeze again to reel. Press **B** to cut. Try **LB / RB** while free for a turn.
-
-[Hop playtest](docs/hop.md) · [Controls and tuning](docs/single-grapple.md) · [Status](docs/status.md) · [Docs](docs/README.md) · [Prototype archive](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/tree/main/archive)
+[Controls](docs/single-grapple.md) · [Mass playtest](docs/moving-anchors.md) · [Status](docs/status.md) · [Docs](docs/README.md) · [Prototype archive](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/tree/main/archive)

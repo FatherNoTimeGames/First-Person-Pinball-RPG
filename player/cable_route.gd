@@ -203,3 +203,32 @@ func map_path(anchor: Vector3, player: Vector2, field: BumperField) -> PackedVec
 			path.append(center + (bend.entry - center).rotated(angle))
 	path.append(player)
 	return path
+
+
+## For a moving latch either end can wrap or unwind. Solve the enemy end
+## against the previous player position first, then the player end as usual.
+func _reverse(origin: Vector2, field: BumperField) -> void:
+	bends.reverse()
+	var distance := 0.0
+	for bend in bends:
+		var old_entry := bend.entry
+		bend.entry = bend.leaving
+		bend.leaving = old_entry
+		bend.sense = -bend.sense
+		bend.prefix = distance + origin.distance_to(bend.entry)
+		distance = bend.prefix + bend.angle * field.radii[bend.index]
+		origin = bend.leaving
+
+
+func update_moving(anchor: Vector3, eye: Vector3, field: BumperField) -> void:
+	if field and not bends.is_empty():
+		_reverse(FloorPlane.project(eye), field)
+		update(eye, anchor, field)
+		_reverse(FloorPlane.project(anchor), field)
+	update(anchor, eye, field)
+
+
+func at_anchor(anchor: Vector3) -> Vector2:
+	if bends.is_empty():
+		return -inward
+	return FloorPlane.project(anchor).direction_to(bends[0].entry) * inward.length()

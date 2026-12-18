@@ -113,8 +113,10 @@ func _advance(ticks: int) -> void:
 func _charge(lean: float, duration := 200) -> void:
 	_start()
 	_aim(TARGET)
-	_axis(JOY_AXIS_LEFT_X, lean)
 	_rt(true)
+	if lean != 0:
+		_axis(JOY_AXIS_TRIGGER_LEFT, 1)
+	_axis(JOY_AXIS_LEFT_X, lean)
 	_advance(duration)
 
 
@@ -136,7 +138,7 @@ func _launch() -> void:
 	_check(lab.aim_point().is_finite(), "bumper reachable")
 	_axis(JOY_AXIS_TRIGGER_LEFT, 1)
 	_axis(JOY_AXIS_TRIGGER_LEFT, 0)
-	_check(rig.swinging(), "LT tap holds the same single anchor")
+	_check(rig.charging(), "LT tap holds the same single anchor")
 	_tap(JOY_BUTTON_B)
 	_rt(true)
 	_advance(99)
@@ -149,7 +151,7 @@ func _launch() -> void:
 	_rt(true)
 	_advance(1)
 	_rt(false)
-	_check(rig.swinging() and g.at_rest(), "short press retains the anchor")
+	_check(rig.charging() and g.at_rest(), "short press retains the anchor")
 	_rt(true)
 	_advance(45)
 	lab.controls._clear()
@@ -164,7 +166,9 @@ func _launch() -> void:
 		var length: float = rig.line.route.length
 		_check(g.at_rest() and rig.charging(), "preview is private")
 		_rt(false)
-		_check(rig.launching(), "RT release powers the launch")
+		_check(rig.charging(), "release retains windup")
+		_tap(JOY_BUTTON_A)
+		_check(rig.launching(), "A powers the launch")
 		_finish_pull()
 		var turn := straight.angle_to(g.velocity)
 		if lean == 0.0:
@@ -185,6 +189,7 @@ func _launch() -> void:
 	_charge(0, 60)
 	_check(rig.preview().speed < neutral, "partial charge reduces speed")
 	_rt(false)
+	_tap(JOY_BUTTON_A)
 	_advance(15)
 	_axis(JOY_AXIS_LEFT_X, -1)
 	_finish_pull()
@@ -204,13 +209,14 @@ func _launch() -> void:
 	_advance(200)
 	_check(rig.preview().speed > near, "longer floor cable at equal charge")
 	_rt(false)
+	_tap(JOY_BUTTON_A)
 	_finish_pull()
 	_check(g.velocity.x > 0, "relaunch away from spawn")
 
 
 func _reel() -> void:
-	_start(Vector2(10, 36), Vector2(0, 20))
-	_aim(Vector2(10, 78))
+	_start(Vector2(10, 58), Vector2(0, 20))
+	_aim(Vector2(10, 100))
 	_rt(true)
 	var anchor: Vector3 = rig.line.anchor
 	_check(rig.swinging() and rig.line.reeling, "first press reels without another trigger edge")
@@ -236,8 +242,8 @@ func _reel() -> void:
 	var velocity: Vector2 = g.velocity
 	_tap(JOY_BUTTON_B)
 	_check(rig.line == null and g.velocity == velocity, "manual cut preserves momentum")
-	_start(Vector2(10, 36), Vector2(18, 0))
-	_aim(Vector2(10, 78))
+	_start(Vector2(10, 58), Vector2(18, 0))
+	_aim(Vector2(10, 100))
 	_rt(true)
 	var arc: PackedVector2Array = rig.preview().points
 	_advance(4)
@@ -247,8 +253,8 @@ func _reel() -> void:
 	_check(g.velocity.y > 0 and rig.swinging(), "carve survives trigger release")
 	lab.controls._clear()
 	_check(rig.swinging() and not rig.line.reeling, "interruption stops winch without cutting")
-	_start(Vector2(10, 36), Vector2(0.07, 0))
-	_aim(Vector2(10, 78))
+	_start(Vector2(10, 58), Vector2(0.07, 0))
+	_aim(Vector2(10, 100))
 	_rt(true)
 	_rt(false)
 	_advance(150)
@@ -342,7 +348,7 @@ func _hop() -> void:
 	_advance(25)
 	_check(absf(g.point.y) < 0.001, "center rearms opposite hop")
 	_axis(JOY_AXIS_LEFT_X, 0)
-	_start(Vector2(10, 77), Vector2(12, 0))
+	_start(Vector2(10, 99), Vector2(12, 0))
 	_axis(JOY_AXIS_LEFT_X, 1)
 	_advance(30)
 	_check(g.point.y <= g.bounds.end.y and g.velocity.y == 0, "wall clips hop")
@@ -354,6 +360,21 @@ func _hop() -> void:
 	_axis(JOY_AXIS_LEFT_X, 0)
 
 
+func _key(code: Key, down: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.pressed = down
+	_send(event)
+
+
+func _touch_action(pad: int, down: bool, finger: int) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = finger
+	event.position = lab.controls.touch_rect(pad, root.get_visible_rect().size).get_center()
+	event.pressed = down
+	root.push_input(event, true)
+
+
 func _alternatives() -> void:
 	_start()
 	_aim(TARGET)
@@ -362,7 +383,17 @@ func _alternatives() -> void:
 		event.physical_keycode = KEY_E
 		event.pressed = down
 		_send(event)
-		_advance(50)
+		_advance(100 if down else 4)
+	_check(g.at_rest() and rig.charging(), "keyboard release holds")
+	_key(KEY_SHIFT, true)
+	_key(KEY_RIGHT, true)
+	_advance(15)
+	_key(KEY_SHIFT, false)
+	_key(KEY_RIGHT, false)
+	_check(rig.line.offset_degrees > 0 and not g.hopping(), "keyboard adjusts with shift")
+	_key(KEY_SPACE, true)
+	_key(KEY_SPACE, false)
+	_advance(2)
 	_check(not g.at_rest(), "keyboard launch")
 	_start()
 	_aim(TARGET)
@@ -375,7 +406,15 @@ func _alternatives() -> void:
 		)
 		event.pressed = down
 		root.push_input(event, true)
-		_advance(50)
+		_advance(100 if down else 4)
+	_check(g.at_rest() and rig.charging(), "touch release holds")
+	_touch_action(input.Pad.LEAN_LEFT, true, 5)
+	_advance(12)
+	_touch_action(input.Pad.LEAN_LEFT, false, 5)
+	_check(rig.line.offset_degrees < 0 and not g.hopping(), "touch aims")
+	_touch_action(input.Pad.LAUNCH, true, 5)
+	_touch_action(input.Pad.LAUNCH, false, 5)
+	_advance(1)
 	_check(not g.at_rest(), "touch launch")
 	_start(START, Vector2(18, 0))
 	for key in [KEY_LEFT, KEY_C]:
@@ -390,6 +429,7 @@ func _alternatives() -> void:
 	_check(g.velocity.y > 1, "keyboard side pull after a hop")
 	_charge(0.4)
 	_rt(false)
+	_tap(JOY_BUTTON_A)
 	_finish_pull()
 	_axis(JOY_AXIS_LEFT_X, 1)
 	_check(not g.hopping(), "partial launch lean needs a fresh flick")
@@ -433,8 +473,30 @@ func _trigger_sharing() -> void:
 		)
 		_axis(other, 1)
 		_axis(owner, 0)
-		_check(rig.launching(), "first trigger's release commits")
+		_check(rig.charging(), "first trigger's release stays braced")
+		var full: float = rig.line.tension
+		_axis(JOY_AXIS_LEFT_X, 1)
+		_advance(15)
+		var partial: float = rig.line.tension
+		_check(
+			partial < full and partial > 0 and rig.line.offset_degrees > 0,
+			"bleed tension while steering"
+		)
+		_axis(other, 0)
+		_advance(2)
+		_check(not g.hopping() and g.point == START, "modifier release cannot hop")
+		_axis(JOY_AXIS_LEFT_X, 0)
+		_axis(owner, 1)
+		_advance(24)
+		_check(rig.line.tension > full and rig.line.anchor == anchor, "repress reloads same anchor")
+		_axis(other, 1)
+		_axis(owner, 0)
+		_advance(10)
+		var expected: float = rig.preview().speed
+		_tap(JOY_BUTTON_A)
+		_check(rig.launching(), "A fires during decay")
 		_finish_pull()
+		_check(absf(g.velocity.length() - expected) < 0.05, "decayed preview speed")
 		_axis(other, 0.94)
 		_check(rig.line == null, "held second trigger never takes over")
 		_axis(other, 0)
@@ -455,6 +517,7 @@ func _trigger_sharing() -> void:
 func _straight_launch() -> void:
 	_charge(0.0)
 	var axis := START.direction_to(TARGET)
+	_axis(JOY_AXIS_TRIGGER_LEFT, 1)
 	_axis(JOY_AXIS_LEFT_X, 1)
 	_advance(1)
 	_check(rig.line.offset_degrees > 0 and rig.line.offset_degrees < 0.1, "smooth angular start")
@@ -473,6 +536,7 @@ func _straight_launch() -> void:
 		error = maxf(error, absf(heading.cross(point - START)))
 	_check(error < 0.002, "entire forecast is straight even looking away")
 	_rt(false)
+	_tap(JOY_BUTTON_A)
 	# A partial tilt is still a steering input. A full flick now requests a hop.
 	_axis(JOY_AXIS_LEFT_X, -0.45)
 	for frame in 100:
@@ -501,7 +565,7 @@ func _arena() -> void:
 	_start()
 	var field = g.field
 	var size: Vector3 = lab.chamber.dimensions
-	_check(size.x == size.z and size.z == 156, "square arena")
+	_check(size.x == size.z and size.z == 200, "square arena")
 	_check(field.centers.size() == 14, "all obstacle pairs fit")
 	var counts := [0, 0, 0]
 	for i in field.centers.size():
@@ -622,9 +686,9 @@ func _wrap_sizes() -> void:
 
 
 func _momentum() -> void:
-	# This lane stays clear of the pillar at (93, 16) as the cable rotates.
-	_start(Vector2(78, 28), Vector2(45, 0))
-	_aim(Vector2(78, 55))
+	# This lane stays clear of the pillar at (108, 19) as the cable rotates.
+	_start(Vector2(86, 38), Vector2(45, 0))
+	_aim(Vector2(86, 65))
 	_rt(true)
 	_rt(false)
 	_advance(72)
@@ -703,6 +767,7 @@ func _hop_directions() -> void:
 	_check(g.point == START, "restart discards a queued flick")
 	_stick(Vector2.ZERO)
 	_charge(0.0)
+	_axis(JOY_AXIS_TRIGGER_LEFT, 1)
 	_stick(Vector2.LEFT)
 	_tap(JOY_BUTTON_B)
 	_advance(30)
@@ -716,11 +781,11 @@ func _hop_cable() -> void:
 	_aim(Vector2(0, 0))
 	_rt(true)
 	_rt(false)
-	_check(rig.swinging(), "resting anchor at full reach")
+	_check(rig.charging(), "resting anchor at full reach")
 	_stick(Vector2(0, -1))
 	_advance(28)
 	_stick(Vector2.ZERO)
-	_check(rig.swinging() and rig.line.route.length > 56, "hop pays out past ordinary range")
+	_check(rig.charging() and rig.line.route.length > 56, "hop pays out past ordinary range")
 	_check(
 		absf(rig.deployed_limit() - 56 - g.hop_distance) < 0.002, "limit follows exact displacement"
 	)
@@ -732,8 +797,8 @@ func _hop_cable() -> void:
 	_check(absf(rig.deployed_limit() - 56) < 0.002, "return takes excess back up")
 	_tap(JOY_BUTTON_B)
 	_check(rig.deployed_limit() == rig.max_anchor_distance, "payout ends on detach")
-	_start(Vector2(10, 36), Vector2(12, 0))
-	_aim(Vector2(10, 78))
+	_start(Vector2(10, 58), Vector2(12, 0))
+	_aim(Vector2(10, 100))
 	_rt(true)
 	_stick(Vector2(-1, 0))
 	_advance(1)
@@ -784,18 +849,17 @@ func _hop_launch() -> void:
 	_charge(0)
 	var anchor: Vector3 = rig.line.anchor
 	var original: Vector2 = g.point
-	_button(JOY_BUTTON_LEFT_STICK)
 	_axis(JOY_AXIS_LEFT_X, -0.4)
 	_advance(3)
 	_axis(JOY_AXIS_LEFT_X, -1.0)
 	_advance(7)
-	_button(JOY_BUTTON_LEFT_STICK, false)
 	_advance(28)
 	_check(g.point.distance_to(original) > 1.6 and rig.charging(), "hop while charging")
 	_check(rig.line.anchor == anchor and rig.line.tension == 1, "charge and anchor survive hop")
-	_check(rig.line.offset_degrees == 0, "click gesture doesn't adjust heading")
+	_check(rig.line.offset_degrees == 0, "default hop doesn't adjust heading")
 	_stick(Vector2.ZERO)
 	_rt(false)
+	_tap(JOY_BUTTON_A)
 	var heading: Vector2 = rig.line.heading
 	_axis(JOY_AXIS_LEFT_X, 1)
 	_advance(1)
@@ -809,9 +873,19 @@ func _hop_launch() -> void:
 	_charge(0.0)
 	_axis(JOY_AXIS_LEFT_X, -1)
 	_advance(5)
-	_tap(JOY_BUTTON_LEFT_STICK)
-	_advance(2)
-	_check(g.hopping() and rig.charging(), "click after tilting also hops")
+	_check(g.hopping() and rig.charging(), "flick while charging needs no click")
+	_advance(24)
+	_rt(false)
+	_advance(260)
+	_tap(JOY_BUTTON_A)
+	_check(rig.charging() and g.at_rest() and rig.line.tension == 0, "empty launch retains line")
+	_rt(true)
+	_advance(80)
+	_tap(JOY_BUTTON_A)
+	_check(rig.launching(), "launch with trigger held")
+	_finish_pull()
+	_axis(JOY_AXIS_TRIGGER_RIGHT, 0.7)
+	_check(rig.line == null, "held trigger does not regrapple")
 	_stick(Vector2.ZERO)
 	_rt(false)
 

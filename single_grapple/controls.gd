@@ -1,10 +1,11 @@
 extends "res://player/controls.gd"
 ## Keep aim and trigger input separate from the stick's steering and hop gestures.
+signal launch_requested
 signal side_pull(side: int, down: bool)
 signal hop_requested(direction: Vector2)
 
-enum Pad { LEFT, RIGHT, LEAN_LEFT, LEAN_RIGHT, CUT, GRAPPLE, HOP }
-const CAPTIONS := ["PULL L", "PULL R", "LEAN L", "LEAN R", "CUT", "GRAPPLE", "HOP"]
+enum Pad { LEFT, RIGHT, LEAN_LEFT, LEAN_RIGHT, CUT, GRAPPLE, HOP, LAUNCH }
+const CAPTIONS := ["PULL L", "PULL R", "LEAN L", "LEAN R", "CUT", "GRAPPLE", "HOP", "LAUNCH"]
 @export_group("Quick pulls")
 @export var pull_left: JoyButton = JOY_BUTTON_LEFT_SHOULDER
 @export var pull_right: JoyButton = JOY_BUTTON_RIGHT_SHOULDER
@@ -12,17 +13,18 @@ const CAPTIONS := ["PULL L", "PULL R", "LEAN L", "LEAN R", "CUT", "GRAPPLE", "HO
 @export var pull_right_key: Key = KEY_C
 @export_group("Feet")
 @export_range(0.45, 1.0, 0.01) var flick_threshold := 0.78
-@export var hop_button: JoyButton = JOY_BUTTON_LEFT_STICK
-@export var hop_key: Key = KEY_SPACE
+@export var launch_button: JoyButton = JOY_BUTTON_A
+@export var launch_key: Key = KEY_SPACE
+@export var steer_key: Key = KEY_SHIFT
 @export_range(10, 90, 1) var swipe_threshold := 32.0
+var winding := false
 var lean := 0.0
 var _armed := true
 var _directions := [false, false, false, false]
 var _stick := Vector2.ZERO
 var _queued := Vector2.ZERO
-var _click := false
-var _explicit := false
-var _suppress_lean := false
+var _steer_source := &""
+var _shift := false
 var _swipes := {}
 
 
@@ -32,9 +34,9 @@ func _clear() -> void:
 	_directions.fill(false)
 	_stick = Vector2.ZERO
 	_queued = Vector2.ZERO
-	_click = false
-	_explicit = false
-	_suppress_lean = false
+	_shift = false
+	winding = false
+	_steer_source = &""
 	_swipes.clear()
 	super._clear()
 
@@ -44,12 +46,9 @@ func _feet(direction: Vector2) -> void:
 	var strength := _stick.length()
 	if strength <= stick_dead_zone:
 		_armed = true
-		_suppress_lean = false
 	elif _armed and strength >= flick_threshold:
 		_armed = false
 		_queued = _stick
-		_explicit = _click
-		_suppress_lean = _click
 	elif not _queued.is_zero_approx() and strength >= flick_threshold:
 		# Both axes can arrive in separate events before the same physics tick.
 		_queued = _stick
@@ -58,40 +57,69 @@ func _feet(direction: Vector2) -> void:
 	)
 
 
-func _click_hop(down: bool) -> void:
-	_click = down
-	if down and _stick.length() > stick_dead_zone:
-		_explicit = true
-		_suppress_lean = true
-		_armed = false
-		_queued = _stick
+func begin_windup() -> void:
+	winding = true
+	# The second trigger on this controller steers until launch or cut.
+	if String(_owner).begins_with("joy_"):
+		var prefix := String(_owner).get_slice("_", 1)
+		var other := JOY_AXIS_TRIGGER_RIGHT if left_owns() else JOY_AXIS_TRIGGER_LEFT
+		_steer_source = StringName("joy_%s_%d" % [prefix, other])
+
+
+func left_owns() -> bool:
+	return String(_owner).ends_with("_%d" % JOY_AXIS_TRIGGER_LEFT)
+
+
+func end_windup() -> void:
+	if winding:
+		if steering():
+			guard_steering()
+		winding = false
+		_owner = &""
+		_steer_source = &""
+
+
+func steering() -> bool:
+	return winding and (_shift or _pressed.has(_steer_source))
+
+
+func _edge(down: bool, source: StringName = &"touch") -> void:
+	if not winding:
+		super._edge(down, source)
+		return
+	if down == _pressed.has(source):
+		return
+	if down:
+		_pressed[source] = true
+	else:
+		_pressed.erase(source)
+	if source == _owner:
+		trigger.emit(down)
+	elif source == _steer_source:
+		guard_steering()
 
 
 func reset_feet() -> void:
-	# Discard gestures that started before the restart, even between physics ticks.
-	_queued = Vector2.ZERO
-	_explicit = false
 	_swipes.clear()
-	_armed = _stick.length() <= stick_dead_zone
-	_suppress_lean = not _armed
+	guard_steering()
 
 
 func guard_steering() -> void:
-	# A held heading adjustment must never become a hop on trigger release.
-	if not _click and _stick.length() > stick_dead_zone:
-		_armed = false
-	if not _explicit:
-		_queued = Vector2.ZERO
+	_armed = _stick.length() <= stick_dead_zone
+	_queued = Vector2.ZERO
 
 
 func read_feet(charging: bool) -> float:
-	if charging:
+	if charging and steering():
 		guard_steering()
+		return lean
 	if not _queued.is_zero_approx():
 		hop_requested.emit(_queued.normalized())
 		_queued = Vector2.ZERO
-		_explicit = false
-	return 0.0 if _suppress_lean or _click else lean
+	if charging:
+		var pads := fingers.values()
+		return float(pads.has(Pad.LEAN_RIGHT)) - float(pads.has(Pad.LEAN_LEFT))
+	return 0.0
 
 
 func _arrow(index: int, down: bool) -> void:
@@ -109,7 +137,11 @@ func _pad_action(pad: int, down: bool) -> void:
 		Pad.LEFT, Pad.RIGHT:
 			side_pull.emit(-1 if pad == Pad.LEFT else 1, down)
 		Pad.LEAN_LEFT, Pad.LEAN_RIGHT:
-			_arrow(pad - Pad.LEAN_LEFT, down)
+			if down and not winding:
+				hop_requested.emit(Vector2.LEFT if pad == Pad.LEAN_LEFT else Vector2.RIGHT)
+		Pad.LAUNCH:
+			if down:
+				launch_requested.emit()
 		Pad.CUT:
 			if down:
 				retract_requested.emit()
@@ -133,22 +165,38 @@ func _input(event: InputEvent) -> void:
 			_pad_action(Pad.LEFT, event.pressed)
 		elif event.button_index == pull_right:
 			_pad_action(Pad.RIGHT, event.pressed)
-		elif event.button_index == hop_button:
-			_click_hop(event.pressed)
+		elif event.button_index == launch_button and event.pressed:
+			launch_requested.emit()
 	elif event is InputEventKey and not event.echo:
-		var keys := [pull_left_key, pull_right_key, KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, hop_key]
+		var keys := [
+			pull_left_key,
+			pull_right_key,
+			KEY_LEFT,
+			KEY_RIGHT,
+			KEY_UP,
+			KEY_DOWN,
+			launch_key,
+			steer_key
+		]
 		for i in keys.size():
 			if keys[i] in [event.physical_keycode, event.keycode]:
 				if i < 2:
 					_pad_action(i, event.pressed)
 				elif i == 6:
-					_click_hop(event.pressed)
+					if event.pressed:
+						launch_requested.emit()
+				elif i == 7:
+					_shift = event.pressed
+					if winding:
+						guard_steering()
 				else:
 					_arrow(i - 2, event.pressed)
 				return
 
 
 func touch_rect(pad: int, area: Vector2) -> Rect2:
+	if pad == Pad.LAUNCH:
+		return Rect2(area.x - 212, area.y - 254, 186, 68)
 	if pad == Pad.HOP:
 		return Rect2(26, area.y - 254, 246, 68)
 	var x := 26.0 if pad < Pad.CUT else area.x - 212.0
@@ -186,6 +234,8 @@ func _touch(event: InputEvent) -> void:
 		reset_requested.emit()
 		return
 	for i in CAPTIONS.size():
+		if i == Pad.LAUNCH and not winding:
+			continue
 		if touch_rect(i, area).has_point(event.position):
 			fingers[event.index] = i
 			if i == Pad.HOP:

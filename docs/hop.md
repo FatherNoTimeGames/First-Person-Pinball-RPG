@@ -1,4 +1,4 @@
-# Phase 2.4 · Directional hop
+# Directional hop
 
 **Playtest question** · Can you hop out of a collision or widen a turn without losing the direction or the cable you meant to keep?
 
@@ -7,8 +7,8 @@
 ## Inputs to try
 
 - Flick the left stick and center it for another hop. Up goes along your glide, down goes against it and diagonals combine the two axes. At rest, forward follows your view across the floor.
-- When charging, keep using left and right to adjust the launch line. Click the stick in the desired direction to hop, or hold the click first and then tilt. This keeps ordinary heading adjustments from triggering a hop.
-- On a keyboard, tap the arrow keys, combining two for a diagonal. While charging, hold Space with the arrows to hop. On touch, swipe from the **HOP** pad. The two **LEAN** buttons still aim a charged launch.
+- The same flick works during windup. Hold the opposite trigger for [launch adjustment](launch-controls.md). Center the stick before the next hop.
+- On a keyboard, tap the arrow keys, combining two for a diagonal. Hold Shift with left/right to adjust a launch. On touch, swipe from the **HOP** pad. The two **LEAN** buttons still aim a charged launch.
 
 ## Behavior and tuning
 
@@ -19,7 +19,7 @@ Only the extra route length caused by moving outward during a hop pays out more 
 ## Hands-on checks
 
 1. Hop diagonally from rest, then glide with your view turned sideways. Check that the same up input follows travel once moving. Compare a sideways hop to a bumper pull that turns you.
-2. Charge on a bumper and adjust the launch heading. Let the stick center, hold the stick click and hop away. Check the charge, then release and try another hop during the pull.
+2. Charge on a bumper and adjust the launch heading. Center the stick, let go of the steering trigger and flick away. Check the charge, press A and try another hop during the pull.
 3. Hook a wall near maximum reach. Hop away, check the length readout, then reel back. Repeat with the cable wrapped around a post. Try a hop across a wall or pillar at speed.
 
-**Playtest feedback** · The movement feels good. Replace the L3 gesture in the [next launch control trial](launch-controls.md). Keep the rest of the 2.4 hop behavior as the baseline.
+**Playtest feedback** · The movement feels good. The 2.5 controls remove the awkward L3 gesture and preserve the other 2.4 hop behavior.

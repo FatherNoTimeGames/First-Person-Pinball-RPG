@@ -7,7 +7,7 @@ const FINISH = preload("res://room/chamber.gdshader")
 const BumperField = preload("res://room/bumper_field.gd")
 const BUMPER_FINISH = preload("res://room/bumper.gdshader")
 
-@export var dimensions := Vector3(156, 18, 156):
+@export var dimensions := Vector3(200, 18, 200):
 	set(value):
 		dimensions = value.max(Vector3(12, 10, 14))
 		_layout_changed()
@@ -27,15 +27,15 @@ const BUMPER_FINISH = preload("res://room/bumper.gdshader")
 		_layout_changed()
 ## Each pair is (metres down the room, metres either side of the center lane).
 @export
-var bumper_pairs := PackedVector2Array([Vector2(24, 13), Vector2(78, 55), Vector2(130, 24)]):
+var bumper_pairs := PackedVector2Array([Vector2(24, 13), Vector2(86, 65), Vector2(170, 27)]):
 	set(value):
 		bumper_pairs = value
 		_layout_changed()
-@export var pillar_pairs := PackedVector2Array([Vector2(37, 52), Vector2(93, 16)]):
+@export var pillar_pairs := PackedVector2Array([Vector2(39, 57), Vector2(108, 19)]):
 	set(value):
 		pillar_pairs = value
 		_layout_changed()
-@export var pole_pairs := PackedVector2Array([Vector2(55, 21), Vector2(121, 58)]):
+@export var pole_pairs := PackedVector2Array([Vector2(55, 21), Vector2(143, 66)]):
 	set(value):
 		pole_pairs = value
 		_layout_changed()

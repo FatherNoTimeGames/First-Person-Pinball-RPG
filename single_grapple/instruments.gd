@@ -2,6 +2,39 @@ extends "res://ui/instruments.gd"
 ## Reuse the original range reticle, trajectory laser, floor guides and drawing helpers.
 const CABLE := Color("ffb45d")
 
+## Reuse the near-future path for a few frames while the swing is unchanged.
+## The reticle, exit guide and launch preview always follow live input.
+@export_range(10, 120, 1) var swing_preview_hz := 20.0
+var _sampled_line
+var _sampled_at := -1.0
+var _sampled_reel := false
+var _sampled_hop := false
+var _arc := PackedVector2Array()
+
+
+func _swing_path() -> PackedVector2Array:
+	var rig = lab.sling
+	var motion = lab.glide
+	var age: float = motion._clock - _sampled_at
+	if (
+		rig.line != _sampled_line
+		or age < 0
+		or age >= 1.0 / swing_preview_hz
+		or _sampled_reel != rig.line.reeling
+		or _sampled_hop != motion.hopping()
+		or _arc.size() <= 2
+	):
+		_arc = rig.preview().points
+		_sampled_line = rig.line
+		_sampled_at = motion._clock
+		_sampled_reel = rig.line.reeling
+		_sampled_hop = motion.hopping()
+		return _arc
+	var passed := mini(floori(age / rig.SAMPLE_SECONDS), _arc.size() - 2)
+	var path := _arc.slice(passed)
+	path[0] = motion.point
+	return path
+
 
 func _draw() -> void:
 	if not lab or not lab.is_node_ready():
@@ -11,16 +44,17 @@ func _draw() -> void:
 	var target: Vector3 = lab.aim_point()
 	var powered: bool = rig.charging() or rig.launching()
 	var speed: float = motion.velocity.length()
-	var end: Vector2 = rig.release_target()
+	var end: Vector2 = motion.point if powered else rig.release_target()
 	var path := PackedVector2Array()
 	if rig.line != null:
-		var preview: Dictionary = rig.preview()
-		path = preview.points
 		if powered:
+			var preview: Dictionary = rig.preview()
+			path = preview.points
 			end = path[-1]
 			speed = preview.speed
 			_ground_path(path, BEAM, false)
 		else:
+			path = _swing_path()
 			_ground_path(path, ARC, false)
 			_ground_path(PackedVector2Array([motion.point, end]), BEAM, true)
 		_wire(rig.line.route.lead)
@@ -58,7 +92,10 @@ func _info(speed: float, valid: bool) -> void:
 	var touch: bool = input.device == input.Device.TOUCH
 	var reset: String = ["Y   RESTART", "R   RESTART", "TAP TO RESTART"][input.device]
 	var fire: String = ["LT / RT", "RMB", "GRAPPLE"][input.device]
-	var feet: String = ["L STICK", "ARROWS", "LEAN"][input.device]
+	var feet: String = ["RT" if input.left_owns() else "LT", "SHIFT", "LEAN"][input.device]
+	var launch: String = ["A", "SPACE", "TAP"][input.device]
+	if input.winding and input.device == input.Device.PAD:
+		fire = "LT" if input.left_owns() else "RT"
 	var sides: String = ["LB / RB", "Z / C", "PULL L / R"][input.device]
 	var cut := "CUT" if touch else "B  CUT"
 	var prompt := ""
@@ -68,9 +105,9 @@ func _info(speed: float, valid: bool) -> void:
 		meter = rig.line.tension
 		readout = "EXIT"
 		prompt = (
-			"RELEASE TO LAUNCH"
+			"%s  LAUNCH" % launch
 			if speed >= rig.minimum_speed and meter >= rig.minimum_load
-			else "HOLD TO CHARGE"
+			else "HOLD %s TO CHARGE" % fire
 		)
 		var angle: float = rig.line.offset_degrees
 		var bearing := (
@@ -78,9 +115,13 @@ func _info(speed: float, valid: bool) -> void:
 			if absf(angle) < 0.05
 			else "%.1f° %s" % [absf(angle), "L" if angle < 0.0 else "R"]
 		)
-		prompt += "    ·    %s  %s" % [feet, bearing]
-		if not touch:
-			prompt += "    ·    %s  HOP" % ("L3" if input.device == input.Device.PAD else "SPACE")
+		prompt += "    ·    %s  %s" % [feet if touch else feet + " AIM", bearing]
+		if not touch and not input.steering():
+			prompt += (
+				"    ·    L STICK HOP"
+				if input.device == input.Device.PAD
+				else "    ·    ARROWS HOP"
+			)
 		prompt += "    ·    " + ("CUT" if touch else "B  CANCEL")
 	elif rig.launching():
 		readout = "PULL"
@@ -90,7 +131,7 @@ func _info(speed: float, valid: bool) -> void:
 		prompt = (
 			"HOLD %s TO CHARGE" % fire
 			if valid or rig.line != null
-			else "AIM AT A BUMPER OR THE FLOOR"
+			else "AIM AT A TARGET OR THE FLOOR"
 		)
 		if rig.line != null:
 			prompt += "    ·    %s" % cut
@@ -105,7 +146,10 @@ func _info(speed: float, valid: bool) -> void:
 		prompt = (
 			"SWIPE TO HOP    ·    HOLD TO REEL"
 			if touch
-			else "%s  GRAPPLE    ·    %s  PULL    ·    %s  HOP" % [fire, sides, feet]
+			else (
+				"%s  GRAPPLE    ·    %s  PULL    ·    %s  HOP"
+				% [fire, sides, "L STICK" if input.device == input.Device.PAD else "ARROWS"]
+			)
 		)
 	_panel(Vector2(26, 24), 204, 68, INK)
 	_label("HYPERBOUNCE", Vector2(44, 52), 17, CHALK)
@@ -135,6 +179,8 @@ func _info(speed: float, valid: bool) -> void:
 		_label(status, origin + Vector2(79, 63), 15, CABLE, true)
 	if touch:
 		for i in input.CAPTIONS.size():
+			if i == input.Pad.LAUNCH and not rig.charging():
+				continue
 			var rect: Rect2 = input.touch_rect(i, size)
 			var caption: String = input.CAPTIONS[i]
 			if i == input.Pad.HOP:
@@ -169,6 +215,9 @@ func _map(end: Vector2, show_path: bool, target: Vector3, arc: PackedVector2Arra
 		var disc := base + _overhead(field.centers[i]) * factor
 		var radius := maxf(1.5, field.radii[i] * factor)
 		draw_circle(disc, radius, colors[field.kinds[i]], true, -1, true)
+	for i in 2:
+		var weight := base + _overhead(lab.targets.live.bodies[i].point) * factor
+		draw_rect(Rect2(weight - Vector2(2.5, 2.5), Vector2(5, 5)), lab.targets.COLORS[i])
 	var line = lab.sling.line
 	if line != null:
 		var route := PackedVector2Array()

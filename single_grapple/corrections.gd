@@ -34,7 +34,7 @@ func _catch(reach: float) -> bool:
 	var origin := PlaneXZ.world_at(motion.point, rig.height)
 	var direction := PlaneXZ.world_at(_right() * side * reach, -rig.height).normalized()
 	var limit := minf(rig.max_anchor_distance, Vector2(reach, rig.height).length())
-	return rig.catch_at(room.hit(origin, direction, side_assist_degrees, limit), true)
+	return rig.catch_at(rig.pick(room, origin, direction, side_assist_degrees, limit), true)
 
 
 func pull(request: int, down: bool) -> void:
