@@ -2,7 +2,7 @@
 
 [Prototype 01](prototype-01.md) · [Design direction](design.md)
 
-**Phase 1** implements the first standstill trial. Tuning is provisional. See the [launch guide](phase-1.md) for the controls and test setup. Phase 2 adds the [carve trial](phase-2.md). Later tests remain proposals.
+**Phase 1** implements the first standstill trial. Tuning is provisional. See the [launch guide](phase-1.md) for the controls and test setup. Phase 2 adds the [carve trial](phase-2.md). A [separate one-line trial](single-grapple.md) tests a simpler launch, immediate reeling, side pulls and a dash. The two-line settings below still apply to the original room.
 
 ## Loading and release
 

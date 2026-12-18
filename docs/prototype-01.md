@@ -1,6 +1,6 @@
 # Prototype 01 · Choose a line
 
-**Phases 1 and 2 playable.** [Launch](phase-1.md) · [Carve and release](phase-2.md). Steps 3 and 4 remain proposed. [Design direction](design.md) · [Control and tuning experiments](experiments.md)
+**Phases 1 and 2 playable.** [Launch](phase-1.md) · [Carve and release](phase-2.md). The separate [one-grapple comparison](single-grapple.md) tries the side pulls from step 4 early. Enemy mass and the quick turn remain proposed. [Design direction](design.md) · [Control and tuning experiments](experiments.md)
 
 **One question** — Can I call my route before I launch from rest, then deliberately change it with a grapple and carry speed out of the turn?
 

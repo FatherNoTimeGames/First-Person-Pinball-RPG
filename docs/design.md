@@ -6,7 +6,7 @@ Look across the room while drifting past a wall. Catch it a little behind you. F
 
 ## Movement and launch
 
-**Confirmed** for the first prototype
+**Confirmed** for the original two-line prototype. The [single-grapple comparison](single-grapple.md) tests whether a single steerable launch is easier to control.
 
 - Play in first person in a 3D room. Skate on the floor. Movement, launch velocity and rebounds stay horizontal so the player can drift forward, backward and sideways without gaining or losing height. Eye height stays fixed even while looking up or down. Gentle drag brings an unpowered glide to rest anywhere.
 - Start still at one end. Choose two points, load the lines, see where they will send you and release. Offer multiple viable openings. Use the very same standstill slingshot after coming to rest elsewhere. No rail, cinematic or preset direction.
@@ -22,7 +22,7 @@ Look across the room while drifting past a wall. Catch it a little behind you. F
 
 ## Controller and view
 
-**Confirmed** · Controller first. LT and RT each own an identical, independent line. Aim the second while the first stays attached. Either line can be first.
+**Confirmed for the original room** · Controller first. LT and RT each own an identical, independent line. Aim the second while the first stays attached. Either line can be first.
 
 **Phase 2.2 control trial** · Set the two anchors, build tension and release the held pair to launch. Let the triggers handle reeling in motion and give each cable a separate cut button. [Controls and test sequence](phase-1.md) · [Rationale and tuning](experiments.md).
 

@@ -33,7 +33,7 @@ Select **LaunchLab** and expand **Swing** in the Inspector, or open [swing_defau
 
 ## Verification
 
-Use Godot 4.8 and run all four suites from the project root.
+Use Godot 4.8 and run all four original suites from the project root. The [single-grapple scene](single-grapple.md) has its own controls and test suite.
 
 ```sh
 godot --headless --script res://tests/phase_1.gd
