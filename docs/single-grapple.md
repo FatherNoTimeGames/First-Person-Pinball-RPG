@@ -1,6 +1,6 @@
 # Hyperbounce · Single grapple
 
-The [current playtest](hop.md) adds a hop to the square room. The arena test asks whether you can catch the cylinder you intend and control your exit as speed builds.
+The [current playtest](hop.md) adds a hop to the square room. The [next launch control trial](launch-controls.md) records a planned change to the current controls described here. The arena test asks whether you can catch the cylinder you intend and control your exit as speed builds.
 
 **Confirmed** · LT and RT share one aimed grapple. The first squeeze owns the action through release. If both overlap, release and press the second one again before it can act. After pausing a reel, either trigger can resume it. LB and RB still pull to the sides of travel. Looking around never steers your glide.
 

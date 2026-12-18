@@ -22,4 +22,4 @@ Only the extra route length caused by moving outward during a hop pays out more 
 2. Charge on a bumper and adjust the launch heading. Let the stick center, hold the stick click and hop away. Check the charge, then release and try another hop during the pull.
 3. Hook a wall near maximum reach. Hop away, check the length readout, then reel back. Repeat with the cable wrapped around a post. Try a hop across a wall or pillar at speed.
 
-**Open** · Tune reach, timing and the click gesture after a hardware pass. Keep this approach if all three moves feel predictable and the launch line remains easy to aim.
+**Playtest feedback** · The movement feels good. Replace the L3 gesture in the [next launch control trial](launch-controls.md). Keep the rest of the 2.4 hop behavior as the baseline.
