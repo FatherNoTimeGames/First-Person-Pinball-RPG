@@ -4,7 +4,7 @@
 
 **Phase 2.2** · [Carve and release](phase-2.md) is ready for hands-on testing. The [standstill launch](phase-1.md) remains available. Godot 4.8, GDScript and the Compatibility renderer. No add-ons.
 
-**Next task** · Try a partial launch, cancel a second one with B, then carve past a bumper and swing back. Does the line come free when you expect? Is the reach easy to judge? Discuss feel before adding enemy mass in Phase 3.
+**Current focus** · Art direction and the [asset reference library](art-references.md). Gameplay implementation is paused. Review the [pending movement changes](pending-movement.md) when Tanner asks to resume.
 
 ## Recent decisions
 
@@ -25,4 +25,4 @@ All six faces and the cylinders take anchors. The wrap model uses ideal taut pat
 
 Last full review covered [0ab76cf](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/commit/0ab76cfc8f8d93ecf203b7dac2a00d1e4738ebee) at the Phase 2 milestone. Checked the design, scope, inputs, guide, scene references, dependencies and both Godot suites. All 398 launch and 69 swing checks passed. Reviewed the rendered guides at desktop and tablet proportions. Physical controls still need a playtest.
 
-Count with `git rev-list --count 0ab76cf..HEAD`. Through Phase 2.2 there are three commits since that review. The [live checks](../tests/phase_2_2.gd) cover the current room, controls, wrapping, forecasts and reach. Three earlier suites retain reference layouts. Audit at 20 commits or the next major milestone, whichever comes first. Review affected documents, links and dependencies with each commit.
+Count with `git rev-list --count 0ab76cf..HEAD`. The Phase 2.2 build was three commits after that review. This documentation update is the fourth. The [live checks](../tests/phase_2_2.gd) cover the current room, controls, wrapping, forecasts and reach. Three earlier suites retain reference layouts. Audit at 20 commits or the next major milestone, whichever comes first. Review affected documents, links and dependencies with each commit.
