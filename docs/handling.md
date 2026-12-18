@@ -23,3 +23,15 @@
 **Known limits** · The cue tests both coasting enemies and the skater under drag until a blocking contact. It does not predict ricochets or remaining hop displacement. The swing preview assumes steady aim. Lock can still favor an enemy over a nearby floor shot. Aim lower to clear the cone.
 
 **Scripted trial** · In one controlled pass the approach used a 24° heading, a paused winch and a speed set to 45 m/s immediately before the catch. Sampled every 1/60 s after catching LIGHT, the clean releases spanned 0.05–0.317 s with both slowdowns disabled and 0.067–1.167 s with them enabled. The approach before the catch was identical. Other routes missed or caught a different surface. This measures a release window on a selected line. Controller feel and tablet performance remain open.
+
+## Hands-on feedback and next test
+
+**Playtest (2026-12-18)** · Tanner could not feel a distinct slowdown or much camera pull, noticed a wide view limit during free glide, and could not deliberately swing LIGHT into HEAVY. Looking across the tether did not feel like directing the enemy. Whether the gold alignment state triggered during that attempt is unknown.
+
+**Confirmed direction for the next pass** · Restore free look whenever unhooked, including at speed. Make slowdown perceptible as an event. Phase 3.1 above still uses the original travel settings.
+
+**Diagnostic** · In the scripted 45 m/s approach above, start a full left, neutral or full right look command at the catch. After 0.50 real seconds with the winch paused, LIGHT traveled at 21.3, 21.0 and 20.6 m/s while the skater was near 44 m/s. The three enemy headings were 88.0°, 83.3° and 80.8°. Neutral and right had both reached the positive steering limit. The changing bearing alone consumed the available adjustment. This is one aligned approach. It cannot establish the cause of a missed catch in play.
+
+**Proposed, pending discussion** · Start a brief, clearly signaled slowdown on an enemy catch so the player has time to steer before alignment. Preserve the gold release cue. Give deliberate look movement immediate steering authority in either direction, separate from automatic camera pull. Test that first. Then compare with gradual, mass-weighted sharing of forward speed after sustained tension. Keep sideways relative motion for the swing, leave slack free and preserve momentum on cut. Full velocity matching would remove the relative motion needed for an orbit.
+
+**Open** · Should sustained tension automatically bring LIGHT up to speed or should holding the reel request that help? Judge by whether the player can aim left and right from the same approach and choose when to throw.
