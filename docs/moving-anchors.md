@@ -27,3 +27,23 @@
 [Pair physics](../enemies/pair.gd) uses separate live and predicted bodies. The long green glide guide estimates moving contacts up to the next target rebound and updates as the room changes. The purple swing guide reuses the near future of the current path for a few frames. Very fast impacts and crowded contacts need hands-on review.
 
 **Automated comparison** · In the [matched test](../tests/moving_anchors.gd), the player starts at 20 m/s with a target 20 m to the side. After 0.50 s without reeling, the light catch turns the player about 6° and moves the target 2.11 m. The heavy catch turns the player about 29° and moves the target 0.21 m. These measurements describe the current defaults. The playtest decides whether the difference feels right.
+
+## Light-enemy throw experiment
+
+**Playtest question** · Can the player use the light body as a projectile against the heavy body at current speeds?
+
+**Result (2026-12-18)** · Scripted Godot playtest using the shipped arena, masses, movement and launch controls. No gameplay changes. Both bodies start in their regular positions. Launch toward the floor and cross the space between the bodies toward the heavy side, aim back toward LIGHT, grapple it and cut with B so its momentum carries it into HEAVY. A broad search varied starting floor anchor, launch angle, catch timing, reel state and cut timing. Of 2,352 candidate sequences, 2,000 obtained the intended catch and 86 produced an enemy-to-enemy hit after release without the player touching either enemy. This is a search count, not a measured human success rate.
+
+Three selected routes were repeated with aiming limited to the controller's 145°/s look speed. Timing was sampled at 60 Hz. Here the cut window is a contiguous range of tested elapsed times since the grapple catch yielding a clean throw with at least 5 m/s closing speed at impact.
+
+| Player speed at catch | Cut window after catch | Light speed at sample release | Sample time from release to impact |
+| --- | --- | --- | --- |
+| 9.1 m/s | 0.68–0.95 s (267 ms) | 14.1 m/s | 217 ms |
+| 15.9 m/s | 0.42–0.65 s (233 ms) | 16.2 m/s | 258 ms |
+| 25.0 m/s | 0.10–0.45 s (350 ms) | 16.4 m/s | 233 ms |
+
+The first two routes use reeling. The fast route uses a paused winch. For the middle successful release of each route, acceptable catch times at fixed launch angle and cut delay spanned roughly 0.30, 0.23 and 0.20 s respectively in the primary contiguous groups sampled at 30 Hz. Angle precision was also important. The result demonstrates that a momentum throw is feasible even at higher speed, but is based on selected routes and accurate scripted aim. Physical controller timing and readability remain unmeasured.
+
+**Readability finding** · Holding the view after casting at LIGHT left HEAVY around 172° and 178° away from camera aim at the first two representative releases. The bodies themselves were separated by about 108° and 102° as seen by the player. The fast route had both bodies separated by only 17° at release. Hits followed the cut too quickly for much mid-flight correction.
+
+**Proposed** · Before reducing global speed, test a second short release-trajectory guide for a grappled moving enemy, with distinct color and a potential contact marker if useful. Show that path in the existing overhead view when the relevant bodies are off-screen. Preserve ordinary grapple behavior. Compare assisted readability and unassisted throws during a hands-on test. If that is still too difficult, consider bomb-specific tuning or a deliberate throw assist. Bomb damage, release assistance and combat design remain open.
