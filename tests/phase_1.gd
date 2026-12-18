@@ -29,6 +29,7 @@ func _run() -> void:
 	_controls()
 	_loading()
 	_routes()
+	_floor_skating()
 	_inputs()
 	_sweep()
 	print("Phase 1  |  %d checks  |  %d failures" % [checks, failures])
@@ -86,10 +87,10 @@ func _aim(pitch: float, yaw: float = 0.0) -> void:
 	lab._place_view()
 
 
-func _set_pair(sign_y: int, first: int = 0) -> void:
-	_aim(30 * sign_y)
+func _set_pair(side: int, first: int = 0) -> void:
+	_aim(0, -36 * side)
 	_tap(first)
-	_aim(-16 * sign_y)
+	_aim(0, 20 * side)
 	_tap(1 - first)
 
 
@@ -119,9 +120,12 @@ func _controls() -> void:
 	_check(
 		lab.sling.lines[0].attached and not lab.sling.lines[1].attached, "unloaded single detach"
 	)
-	_aim(0, 90)
+	_aim(-89.8, 0)
 	_tap(1)
-	_check(not lab.sling.lines[1].attached, "pure depth hit has no planar direction")
+	_check(not lab.sling.lines[1].attached, "directly underfoot gives no horizontal pull")
+	_check(
+		not lab.chamber.hit(lab.view.position, Vector3.UP).is_finite(), "overhead has no direction"
+	)
 	_aim(25, 70)
 	_tap(1)
 	_check(
@@ -225,9 +229,9 @@ func _routes() -> void:
 				lab.glide.at_rest() and rest.x > 4 and rest.x < 32 and absf(rest.y) < 8.5,
 				"drag stops in open space"
 			)
-			_aim(-side * 15, 175)
+			_aim(0, side * 155)
 			_tap(1)
-			_aim(-side * 28, 160)
+			_aim(0, -side * 162)
 			_tap(0)
 			_hold(1.5)
 			_pair()
@@ -248,10 +252,76 @@ func _routes() -> void:
 	)
 
 
+func _floor_skating() -> void:
+	lab.reset_room()
+	var eye: float = lab.eye_height
+	var e: Vector3 = lab.view.position
+	_check(e.is_equal_approx(Vector3(0, eye, -3)), "fixed eye above the floor")
+	_check(
+		is_zero_approx(lab.chamber.position.y - lab.chamber.dimensions.y * 0.5),
+		"floor at world zero"
+	)
+	_set_pair(1)
+	_hold(1.5)
+	var expected: Vector2 = lab.sling.prediction()
+	lab.reset_room()
+	_aim(70, -36)
+	_tap(0)
+	_aim(-57, 20)
+	_tap(1)
+	_hold(1.5)
+	_check(is_equal_approx(lab.sling.lines[0].anchor.y, lab.chamber.dimensions.y), "ceiling latch")
+	_check(is_zero_approx(lab.sling.lines[1].anchor.y), "floor latch")
+	_check(
+		lab.sling.prediction().is_equal_approx(expected),
+		"pitch never redirects a horizontal launch"
+	)
+	_pair()
+	var flat := true
+	for step in 840:
+		lab._physics_process(DT)
+		var pos: Vector3 = lab.view.position
+		flat = (
+			flat
+			and is_equal_approx(pos.y, eye)
+			and Vector2(-pos.z, pos.x).is_equal_approx(lab.glide.point)
+		)
+	_check(
+		flat and lab.impacts > 0 and lab.glide.at_rest(),
+		"fixed height from steep launch through bounce to rest"
+	)
+	_aim(0, -90)
+	_tap(0)
+	_aim(-40, -90)
+	_tap(1)
+	_hold(1.5)
+	_pair()
+	_check(
+		absf(lab.glide.velocity.x) < 0.0001 and lab.glide.velocity.y > 27.9,
+		"pure sideways relaunch"
+	)
+	var down_room: float = lab.glide.point.x
+	lab._physics_process(0.3)
+	_check(
+		(
+			lab.impacts == 1
+			and lab.glide.velocity.y < 0.0
+			and is_equal_approx(lab.view.position.y, eye)
+			and is_equal_approx(-lab.view.position.z, down_room)
+		),
+		"side wall rebounds horizontally at fixed height"
+	)
+	_check(
+		is_equal_approx(first_hit.y, lab.chamber.dimensions.x * 0.5 - lab.glide.body_radius),
+		"lateral bound uses width, not room height"
+	)
+	lab.reset_room()
+
+
 func _inputs() -> void:
 	lab.reset_room()
 	for i in 2:
-		_aim(-20.0 if i else 25.0)
+		_aim(0, -20.0 if i else 36.0)
 		for pressed in [true, false]:
 			var m := InputEventMouseButton.new()
 			m.button_index = MOUSE_BUTTON_RIGHT if i else MOUSE_BUTTON_LEFT
@@ -268,7 +338,7 @@ func _inputs() -> void:
 	for gesture in 3:
 		for pressed in [true, false]:
 			for i in 2:
-				_aim(-15 if i else 30)
+				_aim(0, -20 if i else 36)
 				var touch := InputEventScreenTouch.new()
 				touch.index = i
 				touch.pressed = pressed
@@ -291,7 +361,7 @@ func _sweep() -> void:
 	var glide = lab.glide
 	for i in 150:
 		lab.reset_room()
-		glide.point = Vector2(rng.randf_range(0.46, 35.54), rng.randf_range(-8.54, 8.54))
+		glide.point = Vector2(rng.randf_range(0.46, 35.54), rng.randf_range(-10.54, 10.54))
 		glide.velocity = (
 			Vector2.RIGHT.rotated(rng.randf_range(-PI, PI)) * rng.randf_range(0.4, 38.0)
 		)

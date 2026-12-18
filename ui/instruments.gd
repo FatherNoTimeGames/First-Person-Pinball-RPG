@@ -1,5 +1,6 @@
 extends Control
-## A side view stays visible even when both the exit and the anchors are behind the player.
+## An overhead view stays visible even when both the exit and the anchors are behind the player.
+const FloorPlane = preload("res://player/floor_plane.gd")
 const INK := Color("0d1822ed")
 const CHALK := Color("f2f8fb")
 const SOFT := Color("b3c7d5")
@@ -84,43 +85,55 @@ func _heading(speed: float, still: bool) -> void:
 		draw_line(Vector2(x, 54), Vector2(x + 7, 38), BEAM, 4.0, true)
 	_label("LAUNCH LAB   /   01", Vector2(77, 53), 15, CHALK)
 	_label(reset, Vector2(44, 79), 13, SOFT)
-	var origin := Vector2(size.x - 214, 146)
-	_panel(origin, 188, 36, INK)
+	var origin := Vector2(size.x - 185, 250)
+	_panel(origin, 159, 36, INK)
 	_label("EXIT" if still else "GLIDE", origin + Vector2(12, 23), 13, SOFT)
-	_label("%04.1f" % speed, origin + Vector2(83, 25), 20, BEAM)
-	_label("m/s", origin + Vector2(148, 23), 13, CHALK)
+	_label("%04.1f" % speed, origin + Vector2(65, 25), 20, BEAM)
+	_label("m/s", origin + Vector2(125, 23), 13, CHALK)
 
 
 func _map(end: Vector2, show_path: bool, target: Vector3) -> void:
-	var pos := Vector2(size.x - 214, 24)
-	_panel(pos, 188, 118, Color(INK, map_opacity))
-	var box := Rect2(pos + Vector2(13, 15), Vector2(162, 88))
+	var pos := Vector2(size.x - 185, 24)
 	var dimensions: Vector3 = lab.chamber.dimensions
-	var factor := Vector2(box.size.x / dimensions.z, -box.size.y / dimensions.y)
-	var base := box.position + Vector2(0, box.size.y * 0.5)
-	var player: Vector2 = base + lab.glide.point * factor
+	var extent := Vector2(dimensions.x, dimensions.z)
+	var factor := minf(132.0 / extent.x, 196.0 / extent.y)
+	var center := pos + Vector2(79.5, 111)
+	var box := Rect2(center - extent * factor * 0.5, extent * factor)
+	var base := Vector2(center.x, box.end.y)
+	var player: Vector2 = base + _overhead(lab.glide.point) * factor
+	_panel(pos, 159, 222, Color(INK, map_opacity))
 	draw_rect(box, Color("738896"), false, 1.5)
-	draw_dashed_line(base, base + Vector2(box.size.x, 0), Color("647989"), 1, 4)
-	for x in [box.position.x, box.end.x]:
+	draw_dashed_line(base, Vector2(base.x, box.position.y), Color("647989"), 1, 4)
+	for y in [box.position.y, box.end.y]:
 		for i in 2:
-			var y := base.y + (2 * i - 1) * box.size.y * 0.245
-			draw_line(Vector2(x, y - 9), Vector2(x, y + 9), LINES[i], 4)
+			var x := center.x + (2 * i - 1) * box.size.x * 0.245
+			var span := box.size.x * 0.132
+			draw_line(Vector2(x - span, y), Vector2(x + span, y), LINES[i], 4)
 	if target.is_finite() and lab.glide.at_rest() and not lab.sling.braced():
-		var aim := base + Vector2(-target.z, target.y) * factor
+		var aim := base + _overhead(FloorPlane.project(target)) * factor
 		draw_dashed_line(player, aim, Color(CHALK, 0.64), 1.2, 3.5)
 		draw_circle(aim, 3.5, CHALK, false, 1.3, true)
 	for i in 2:
 		var line = lab.sling.lines[i]
 		if line.attached:
-			var anchor: Vector2 = base + Vector2(-line.anchor.z, line.anchor.y) * factor
+			var anchor := base + _overhead(FloorPlane.project(line.anchor)) * factor
 			draw_line(player, anchor, LINES[i], 1.7, true)
 			draw_circle(anchor, 3.5, LINES[i], true, -1, true)
 	if show_path:
-		var endpoint := base + end * factor
+		var endpoint := base + _overhead(end) * factor
 		draw_line(player, endpoint, BEAM, 2.3, true)
 		draw_circle(endpoint, 4.5, BEAM, false, 1.7, true)
+	var facing := _overhead(FloorPlane.project(-lab.view.basis.z)).normalized()
+	var wing := facing.orthogonal() * 4.5
+	draw_colored_polygon(
+		PackedVector2Array([player + facing * 12, player + wing, player - wing]), CHALK
+	)
 	draw_circle(player, 5.4, INK, true, -1, true)
 	draw_circle(player, 3.8, CHALK, true, -1, true)
+
+
+func _overhead(point: Vector2) -> Vector2:
+	return Vector2(point.y, -point.x)
 
 
 func _reticle(valid: bool) -> void:
@@ -169,7 +182,7 @@ func _cable(index: int, world: Vector3) -> void:
 
 
 func _laser(end: Vector2) -> void:
-	var world := Vector3(0, end.y, -end.x)
+	var world := FloorPlane.world_at(end, lab.eye_height)
 	var in_view := _visible(world)
 	var hit: Vector2 = lab.view.unproject_position(world) if in_view else _edge_point(world)
 	if in_view:
@@ -262,8 +275,8 @@ func _prompt(still: bool, valid: bool, speed: float) -> void:
 				)
 				ready = false
 	elif not valid:
-		title = "NO PLANAR PULL"
-		tip = "Aim farther up, down or along the room"
+		title = "NO HORIZONTAL PULL"
+		tip = "Aim away from directly above or below you"
 	elif sling.lines[0].attached or sling.lines[1].attached:
 		title = "SET SECOND ANCHOR"
 		tip = "Aim elsewhere    /    Tap " + (right if sling.lines[0].attached else left)

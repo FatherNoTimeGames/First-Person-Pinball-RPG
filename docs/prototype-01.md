@@ -6,9 +6,9 @@
 
 ## One room, two routes
 
-Start still at the near end of a long gray room. Give the ceiling and floor broad, uninterrupted stretches within grapple reach. Leave the center clear. Paint a high band and a low band on the far wall. Give the wall a horizontal seam between the bands and put a few stripes along the room so the player can judge drift. All paint is a landmark. Nothing snaps to it.
+Start still at the near end of a long gray room. Give both side walls broad, uninterrupted stretches within grapple reach. Leave the center clear. Paint left and right bands on the far wall. Give the wall a vertical seam between the bands and put a few stripes along the room so the player can judge drift. All paint is a landmark. Nothing snaps to it.
 
-For a high opening, set one line to the ceiling ahead and the other to the floor farther down the room. Check the preview, adjust the balance of the pulls and launch. Look back toward a ceiling point as you pass it. Catch it, carve upward and release when the exit path crosses the high band. Next run, choose the low route. Change the anchors to change the opening, then change the release timing to change the finish.
+For a left opening, attach to the left wall about halfway down the room and the right wall near the far end. Adjust the balance of the pulls and launch. Mirror the distances for the right route. In the proposed second phase, catch a side wall as you pass it and vary the release timing to change the finish.
 
 ## Playable sequence
 
@@ -18,7 +18,7 @@ Use a controller. Repeat a missed pass immediately with a room reset. Each step 
 
 **Smallest playable checkpoint.** Start with the empty room, planar glide and rebounds, independent look, two identical aimed lines, ordinary standstill loading, a reticle and launch/travel laser.
 
-- Call high or low before release. Reach each band on purpose without a midflight rescue. Repeat with the trigger order swapped.
+- Call left or right before release. Reach each band on purpose without a midflight rescue. Repeat with the trigger order swapped.
 - Rebound off the far wall. Check that the view stays put. Wait for drag to stop the glide away from the starting end. Launch again using exactly the same actions.
 - **Pass when** changing either anchor can visibly change the forecast, both openings are repeatable and you can launch again in open space.
 

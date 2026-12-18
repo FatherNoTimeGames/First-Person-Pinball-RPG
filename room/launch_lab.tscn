@@ -24,7 +24,7 @@ script = ExtResource("4")
 script = ExtResource("5")
 
 [node name="View" type="Camera3D" parent="."]
-position = Vector3(0, 0, -3)
+position = Vector3(0, 1.65, -3)
 current = true
 fov = 70.0
 near = 0.025

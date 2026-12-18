@@ -1,5 +1,7 @@
 extends Node3D
 ## Phase 1 coordinator. Input, planar motion, cable state and presentation stay separate.
+const FloorPlane = preload("res://player/floor_plane.gd")
+@export_range(0.5, 3.0, 0.05) var eye_height: float = 1.65
 @export var start := Vector2(3.0, 0.0)
 var impacts := 0
 
@@ -27,7 +29,7 @@ func _ready() -> void:
 
 func reset_room() -> void:
 	sling.reset()
-	glide.reset(chamber.dimensions.z, chamber.dimensions.y, start)
+	glide.reset(chamber.dimensions.z, chamber.dimensions.x, start)
 	sling.origin = glide.point
 	controls.angles = Vector2.ZERO
 	impacts = 0
@@ -71,5 +73,5 @@ func _physics_process(delta: float) -> void:
 
 
 func _place_view() -> void:
-	view.position = Vector3(0, glide.point.y, -glide.point.x)
+	view.position = FloorPlane.world_at(glide.point, eye_height)
 	view.rotation_degrees = Vector3(controls.angles.x, controls.angles.y, 0)

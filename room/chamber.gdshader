@@ -23,16 +23,17 @@ float repeat_dist(float x, float period){
 void fragment(){
 	vec3 h = room_size * 0.5;
 	float x = abs(p.x);
-	float y = abs(p.y);
+	float height = p.y + h.y;
+	float y = abs(height - 1.9);
 	float along = h.z - p.z;
 	float bay = repeat_dist(along, 6.0);
-	float deck = h.y - y;
+	float deck = h.y - abs(p.y);
 	float side = h.x - x;
 	float end = h.z - abs(p.z);
 	vec3 ice = vec3(0.32,0.88,0.96);
 	vec3 sun = vec3(1.0,0.65,0.25);
 	vec3 lamp = vec3(0.88,0.97,1.0);
-	vec3 paint = p.y > 0.0 ? ice : sun;
+	vec3 paint = p.x < 0.0 ? ice : sun;
 	vec3 dark = vec3(0.075,0.105,0.14);
 	vec3 grey = vec3(0.42,0.465,0.51);
 	vec3 c;
@@ -42,15 +43,19 @@ void fragment(){
 	if(n.z > 0.5){
 		tile = vec2(p.x, p.y);
 		border = min(deck, side);
-		float band = abs(y - h.y * 0.49);
+		float band = abs(x - room_size.x*0.245);
 		c = grey * (0.76 + 0.17*cos(p.x*0.55));
-		c = mix(c, dark, stripe(p.y, 0.50));
-		c = mix(c, lamp, stripe(p.y, 0.025) * step(1.8, abs(p.x-sign(p.z)*room_size.x*0.32)));
-		c = mix(c, paint * 0.83, stripe(band, h.y*0.205));
-		c = mix(c, paint, stripe(band-h.y*0.235,0.053));
-		// Outward pointing chevrons on both target bands.
-		float chevron = stripe(repeat_dist(x+0.68*band,1.35),0.30);
-		c = mix(c,dark,chevron*step(4.6,x)*step(1.0,side)*stripe(band,1.33)*0.72);
+		c = mix(c, dark, stripe(height-5.2, 0.67));
+		c = mix(c, lamp, stripe(height-5.2,0.025)*step(3.0,x));
+		c = mix(c, dark, stripe(x,0.20));
+		c = mix(c, lamp, stripe(x,0.028)*step(0.8,abs(height-5.2)));
+		// Two floor-level lanes on each end wall. The markings do not affect aim.
+		float lane = stripe(band, room_size.x*0.132);
+		float target = stripe(height-2.25,2.12);
+		c = mix(c, paint * 0.88, lane * target);
+		c = mix(c, paint, stripe(band-room_size.x*0.148,0.055)*target);
+		float chevron = stripe(repeat_dist(x+0.68*abs(height-1.35),1.15),0.24);
+		c = mix(c,dark,chevron*lane*stripe(height-1.35,0.74)*0.48);
 		c = mix(c, dark, stripe(side-0.43,0.43));
 		light = stripe(side-0.44,0.105)*step(0.8,deck);
 	} else if(n.x > 0.5){
@@ -76,6 +81,10 @@ void fragment(){
 		c = mix(c,grey*1.25,stripe(rail-0.72,0.035));
 		c = mix(c,grey*1.62,stripe(x-h.x*0.32,0.054));
 		c = mix(c,paint,stripe(bay,0.075)*stripe(x-h.x*0.32,0.41));
+		if (p.y < 0.0){
+			c = mix(c,paint,stripe(x-room_size.x*0.245,0.056)*step(0.5,bay));
+			c = mix(c,paint,0.65*stripe(x-room_size.x*0.245,room_size.x*0.132)*stripe(end-0.32,0.16));
+		}
 		c = mix(c,lamp*0.8,stripe(x,0.045)*step(1.0,bay));
 		c = mix(c,dark,stripe(side,0.63));
 		light = stripe(rail, p.y > 0.0 ? 0.24 : 0.10)*step(0.32,bay);

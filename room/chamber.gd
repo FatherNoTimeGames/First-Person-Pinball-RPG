@@ -1,6 +1,7 @@
 @tool
 extends MeshInstance3D
 ## The box is visual. Its dimensions drive ray hits and the planar collision rectangle.
+const FloorPlane = preload("res://player/floor_plane.gd")
 const FINISH = preload("res://room/chamber.gdshader")
 
 @export var dimensions := Vector3(22, 18, 36):
@@ -15,7 +16,7 @@ func _ready() -> void:
 
 
 func _refresh() -> void:
-	position = Vector3(0.0, 0.0, -dimensions.z * 0.5)
+	position = Vector3(0.0, dimensions.y * 0.5, -dimensions.z * 0.5)
 	var box := BoxMesh.new()
 	box.size = dimensions
 	var finish := ShaderMaterial.new()
@@ -29,19 +30,25 @@ func _refresh() -> void:
 	for side in [-1, 1]:
 		var z: float = side * (dimensions.z * 0.5 - 0.035)
 		var yaw: float = PI if side == 1 else 0.0
-		var h := dimensions.y * 0.245
-		_mark("HIGH", Vector3(0, h, z), yaw, 0.025, Color("10252d"))
-		_mark("LOW", Vector3(0, -h, z), yaw, 0.025, Color("352717"))
+		var half_height := dimensions.y * 0.5
+		var offset_x := dimensions.x * 0.245
+		var label_size := minf(0.020, dimensions.x * 0.00095)
+		for direction in [-1, 1]:
+			var word := "LEFT" if direction == side else "RIGHT"
+			var tint := Color("10252d") if direction < 0 else Color("352717")
+			_mark(word, Vector3(direction * offset_x, 3.22 - half_height, z), yaw, label_size, tint)
 		_mark(
 			"A   /   0 1" if side == -1 else "B   /   0 1",
-			Vector3(side * dimensions.x * 0.32, 0, z),
+			Vector3(0, 5.2 - half_height, z),
 			yaw,
-			0.008,
+			0.014,
 			Color.WHITE
 		)
 		for i in int(dimensions.z / 6.0):
 			var offset := Vector3(
-				side * (dimensions.x * 0.5 - 0.04), 0, dimensions.z * 0.5 - 3 - 6 * i
+				side * (dimensions.x * 0.5 - 0.04),
+				1.9 - half_height,
+				dimensions.z * 0.5 - 3 - 6 * i
 			)
 			_mark("%02d" % (i + 1), offset, -side * PI * 0.5, 0.016, Color("d3dce3"))
 
@@ -68,7 +75,7 @@ func hit(eye: Vector3, ray: Vector3) -> Vector3:
 			var face := signf(ray[axis]) * dimensions[axis] * 0.5
 			distance = minf(distance, (face - local[axis]) / ray[axis])
 	var anchor := eye + ray * distance
-	# An exactly side-on shot has no useful pull on the movement plane.
-	if Vector2(anchor.y - eye.y, anchor.z - eye.z).length() < 0.05:
+	# Directly overhead or underfoot there is no horizontal pull.
+	if FloorPlane.project(anchor - eye).length() < 0.05:
 		return Vector3.INF
 	return anchor

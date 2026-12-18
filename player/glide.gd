@@ -1,5 +1,5 @@
 extends Node
-## The two axes are distance down the room and elevation. Units are metres and seconds.
+## The two axes are distance down the room and lateral offset. Units are metres and seconds.
 ## Sweep a point inside the radius-inset walls. No transform from the camera enters here.
 
 signal bounced
@@ -14,8 +14,8 @@ var velocity := Vector2.ZERO
 var bounds: Rect2
 
 
-func reset(length: float, height: float, start: Vector2) -> void:
-	bounds = Rect2(0.0, -height * 0.5, length, height).grow(-body_radius)
+func reset(length: float, width: float, start: Vector2) -> void:
+	bounds = Rect2(0.0, -width * 0.5, length, width).grow(-body_radius)
 	point = start.clamp(bounds.position, bounds.end)
 	velocity = Vector2.ZERO
 

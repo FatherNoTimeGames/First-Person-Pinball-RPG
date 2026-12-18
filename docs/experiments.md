@@ -24,9 +24,9 @@ At rest, dropping two cables before they have done any work leaves the player at
 
 ## Read the motion
 
-- **Aim on a plane, provisional.** Phase 1 keeps the visible hit on the surface under the reticle. The pull uses its projection into the vertical plane. An almost perfectly sideways shot with less than 5 cm of planar separation has no useful direction and shows a warning. Check whether side-wall anchors feel predictable.
+- **Horizontal aim projection.** Keep the grapple attached to the point under the reticle. Project the pull onto the floor before normalizing it. Looking higher or lower along the same heading changes the anchor but preserves the launch direction and strength. Phase 1 ignores anchors within 5 cm horizontally of the player, where a nearly straight up or down shot has no clear horizontal direction. This cutoff is provisional.
 - **Forecast.** Try a solid short arc for staying attached and a dashed tangent for letting go of all lines now. With two lines, label this as releasing both. Dropping just one can still leave a curved path. Stop at first contact and try an edge cue when travel leaves the screen. Compare with the travel laser alone.
-- **Side tugs.** A vertical plane gives two perpendicular choices, which may appear above and below. Try a consistent quarter-turn each way from velocity. Predict the side before pressing, then repeat after a rebound and a view turn. Test a nearby clear surface first. Compare a short tug with a longer, softer reach. Watch for a sharp kick at the start of a hold. Try no tug near zero speed before borrowing the last heading.
+- **Side tugs.** Try a quarter-turn left or right relative to travel across the floor. Predict the side before pressing, then repeat after a rebound and a view turn. Test a nearby clear surface first. Compare a short tug with a longer, softer reach. Watch for a sharp kick at the start of a hold. Try no tug near zero speed before borrowing the last heading.
 
 ## Keep tuning independent
 

@@ -8,7 +8,7 @@ Look across the room while drifting past a wall. Catch it a little behind you. F
 
 **Confirmed** for the first prototype
 
-- Play in first person in a 3D room. Constrain motion and collisions to one vertical plane so the player can learn a rebound and repeat it. No gravity. Gentle drag brings an unpowered glide to rest anywhere.
+- Play in first person in a 3D room. Skate on the floor. Movement, launch forces and collisions stay horizontal so the player can drift forward, backward and sideways without gaining or losing height. Eye height stays fixed even while looking up or down. Gentle drag brings an unpowered glide to rest anywhere.
 - Start still at one end. Choose two points, load the lines, see where they will send you and release. Offer multiple viable openings. Use the very same standstill slingshot after coming to rest elsewhere. No rail, cinematic or preset direction.
 - Every reachable surface accepts a grapple. Geometry stays fixed. Enemies are the only moving anchors. The grapple steers movement. There are no traditional flippers or player firearms.
 - Latch distance, incoming speed and approach angle shape the turn. Give a normal catch a little stretch, with more available for a deliberate launch. The catch should settle quickly enough to plan the exit.
@@ -35,7 +35,7 @@ The [loaded standstill pair](experiments.md) is the one exception to a single ta
 
 **Confirmed direction** · When both lines are free and the player is moving, LB and RB tug to opposite sides without requiring a look at the anchor. A tap makes a short, sharp correction. A hold reaches farther and curves more smoothly.
 
-**Open** · Test sides relative to travel. Decide how the controller communicates those sides on a vertical plane, how each tug finds a surface, when a tap becomes a hold, and what happens near rest. Test a quick turn followed by an ordinary grapple before considering a dedicated backward grapple.
+**Open** · Test sides relative to travel. Decide how the controller communicates left and right after a rebound, how each tug finds a surface, when a tap becomes a hold, and what happens near rest. Test a quick turn followed by an ordinary grapple before considering a dedicated backward grapple.
 
 ## Enemies and combat
 

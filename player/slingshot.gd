@@ -5,6 +5,7 @@ signal latched(index: int)
 signal dropped(index: int)
 signal loaded(index: int)
 
+const FloorPlane = preload("res://player/floor_plane.gd")
 @export_group("Controls")
 @export_range(0.08, 0.5, 0.01) var hold_seconds: float = 0.21
 @export_range(0.04, 0.35, 0.01) var pair_window: float = 0.17
@@ -56,7 +57,7 @@ func prediction() -> Vector2:
 	var v := Vector2.ZERO
 	for line in lines:
 		if line.attached:
-			var target := Vector2(-line.anchor.z, line.anchor.y)
+			var target := FloorPlane.project(line.anchor)
 			v += (target - origin).normalized() * line.tension * speed_per_line
 	return v
 
