@@ -4,7 +4,7 @@
 
 | Phase | Question and smallest playable addition | Pass condition |
 | --- | --- | --- |
-| 2.5 — Launch controls | [New windup controls](launch-controls.md) in the existing room. | Hopping, aiming and firing feel natural and predictable. |
+| 2.5 — Launch controls | [New windup controls](launch-controls.md) and a 200 × 200 m arena. | Hopping, aiming and firing feel natural and predictable. The larger arena has useful anchor spacing. |
 | 3 — Moving anchors and mass | One light and one heavy passive enemy, same simple shape and existing cable. | Light enemies tow and reel toward the player. Heavy enemies redirect the player more. Ordinary contact is harmless. |
 | 4 — Enemy evasion | One interceptor telegraphs and commits to a lunge. Test a brief tug interrupt and a quick 180° view turn if needed. | The player can deliberately evade or interrupt an attack, and enemies recover while attached. |
 | 5 — Melee impact | One candidate melee interaction, one enemy damage response and basic feedback. | Momentum and deliberate timing make the impact satisfying and distinguishable from ordinary contact. |

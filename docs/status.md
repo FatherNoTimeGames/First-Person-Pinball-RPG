@@ -8,7 +8,7 @@
 
 **Playtest feedback** · Phase 2.4 movement feels good. The L3 gesture during launch windup needs replacing. Keep the existing hop and movement feel as the baseline.
 
-**Next task** · [Phase 2.5 launch control trial](launch-controls.md). Use the opposite trigger as the steering modifier, A to launch and variable tension on the initiating trigger. This is a recorded next-pass change; gameplay and downloads remain at 2.4. See the [proposed next phases](roadmap.md).
+**Next task** · [Phase 2.5 launch control trial](launch-controls.md). Use the opposite trigger as the steering modifier, A to launch, variable tension on the initiating trigger and a 200 × 200 m room. This is a recorded next-pass change; gameplay and downloads remain at 2.4. See the [proposed next phases](roadmap.md).
 
 **Provisional** · Continue tuning only where playtesting reveals a problem. Measure tablet performance in subsequent builds.
 
@@ -20,4 +20,4 @@
 
 Last full review covered [3799ddf](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/commit/3799ddf4734428610b2c1926aab9365e4bde4312), 10 commits after [0ab76cf](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/commit/0ab76cfc8f8d93ecf203b7dac2a00d1e4738ebee). The promotion to main triggered the milestone review. Godot 4.8 passed 339 checks in the active project, a fresh extraction and a merged 2.3 install. The archived original matched the previous main tree and passed its 1,143 checks. The review also covered local links, scene dependencies, UIDs, ZIP contents and rendered HUD states.
 
-The 2.4 distribution commit and next-pass documentation commit are the first two since the audit. Count with `git rev-list --count 3799ddf..HEAD`. Review affected docs and dependencies every commit. Repeat the full audit after 20 commits or at the next major milestone, whichever comes first.
+The 2.4 distribution commit and two next-pass documentation commits are the first three since the audit. Count with `git rev-list --count 3799ddf..HEAD`. Review affected docs and dependencies every commit. Repeat the full audit after 20 commits or at the next major milestone, whichever comes first.
