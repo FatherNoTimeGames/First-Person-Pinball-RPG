@@ -6,9 +6,9 @@
 
 ## One room, two routes
 
-Start still at the near end of a 42 × 26 m gray room. The extra 6 m of length and 4 m of width give a turn more room to develop. Give both side walls broad, uninterrupted stretches within grapple reach. Leave the center clear. Paint left and right bands on the far wall. Give the wall a vertical seam between the bands and put a few stripes along the room so the player can judge drift. All paint is a landmark. Nothing snaps to it.
+Start still at the near end of the [expanded gray room](experiments.md#arena-and-glide). Use fixed round bumpers to offer closer catches. Give both side walls broad, uninterrupted stretches within grapple reach. Leave the center clear. Paint left and right bands on the far wall. Give the wall a vertical seam between the bands and put a few stripes along the room so the player can judge drift. All paint is a landmark. Nothing snaps to it.
 
-For a left opening, attach to the left wall near 02 and the right wall near 07. Adjust the balance of the pulls and launch. Mirror the distances for the right route. In Phase 2, catch a side wall as you pass it and vary the release timing to change the finish.
+For a left opening, attach to the left wall near 03 and the right wall near 06. Adjust the balance of the pulls and launch. Mirror the distances for the right route. In Phase 2, catch a bumper or side wall as you pass it and vary the release timing to change the finish.
 
 ## Playable sequence
 

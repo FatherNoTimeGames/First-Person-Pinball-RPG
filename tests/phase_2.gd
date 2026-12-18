@@ -14,6 +14,11 @@ func _initialize() -> void:
 
 func _run() -> void:
 	lab = LAB.instantiate()
+	# Keep the Phase 2 reference shots reproducible. Phase 2.1 tests the live layout.
+	lab.get_node("Chamber").dimensions = Vector3(26, 18, 42)
+	lab.get_node("Chamber").bumpers_enabled = false
+	lab.get_node("Glide").drag = 6.0
+	lab.get_node("Glide").drag_taper = 0.0
 	root.add_child(lab)
 	lab.set_physics_process(false)
 	lab.glide.bounced.connect(_record)

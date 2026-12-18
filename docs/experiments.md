@@ -27,11 +27,22 @@ At rest, dropping two cables before they have done any work leaves the player at
 
 For a stretched length `d`, loaded force `F` and axial rigidity `EA`, the unstretched length is `L = d / (1 + F / EA)`. The initial stored energy is `F × (d − L) / 2`. During the pull the current tension is `max(0, EA × (current length / L − 1))`. The two forces point toward their individual anchors. Only their horizontal sum accelerates the player. Equal opposing pulls can cancel even with substantial energy stored.
 
-The launch preview and the release use the same sampled path. Drop both lines when they stop adding speed or on wall contact, with a two-second simulation limit. A cable that goes slack contributes zero force. The player coasts from the release point and drag then applies. This first test uses ideal massless cables, fixed height and no damping during the pull. Material properties, player mass and the automatic release timing are tuning choices.
+The launch preview and the release use the same sampled path. Drop both lines when they stop adding speed or on first contact with a wall or bumper, with a two-second simulation limit. A cable that goes slack contributes zero force. The player coasts from the release point and drag then applies. This first test uses ideal massless cables, fixed height and no damping during the pull. Material properties, player mass and the automatic release timing are tuning choices.
+
+## Arena and glide
+
+**Confirmed direction** · The first carve room left too little time to choose another line. Give the player more space and gentler resistance. Keep the elastic launch settings, reel, arc assist and rebound retention. Longer lines can still produce a faster launch at equal load.
+
+**Provisional Phase 2.1 layout** · The floor grows from 42 × 26 m to 108 × 60 m. Height stays at 18 m. Four mirrored pairs of fixed cylinders give close targets even in the wider chamber. Leave the center lane clear. Each accepts a grapple at the visible surface and reflects the player's velocity about the contact normal with the same 85% speed retention as the walls. There is no additional kick or score.
+
+**Provisional glide** · [Glide](../player/glide.gd) applies 3.2 m/s² of drag at and above 24 m/s. Below that speed the braking force eases linearly with speed, approaching 2.56 m/s² near rest. This gives the player longer to choose a grapple and keeps a finite stop. A rebound or a release uses the new speed immediately. The forecast integrates the same curve and sweeps the same body radius against the walls and [bumpers](../room/bumper_field.gd).
+
+- On **Glide**, tune **Drag** for peak deceleration, **Peak Speed** for where the taper begins and **Drag Taper** for the fraction removed near rest. Set the taper to 0 for constant drag. The earlier value was 6 m/s².
+- On **Chamber**, change **Bumpers Enabled**, **Bumper Radius**, **Bumper Height** or **Bumper Pairs**. Each pair uses distance down the room and lateral offset in metres. Pairs without room for the player to pass are skipped. Restart the scene after edits.
 
 ## Carving and reeling
 
-**Phase 2, provisional tuning.** The [swing model](../player/swing.gd) sets each moving line's rest length to its actual 3D span on attachment. A shortening gap creates slack. As the cable stretches, a spring and radial damping oppose separation. A slack cable cannot push, pull or provide assist. Steep pulls keep only their horizontal force. Physical tension from both lines adds before each motion step. The player stays level. A touch on a wall can rebound while the line remains attached.
+**Phase 2, provisional tuning.** The [swing model](../player/swing.gd) sets each moving line's rest length to its actual 3D span on attachment. A shortening gap creates slack. As the cable stretches, a spring and radial damping oppose separation. A slack cable cannot push, pull or provide assist. Steep pulls keep only their horizontal force. Physical tension from both lines adds before each motion step. The player stays level. A wall or bumper contact can rebound while the line remains attached.
 
 An ordinary swing has less give than the loaded slingshot. The default strain under the same reference force is 3.5% during a swing and 25% when deliberately loaded. Adjust Swing Strain and Damping Ratio to compare catch and wobble. Reel Speed shortens the rest length at up to 6 m/s. Minimum Radius protects close passes. Reel Stall Load slows the winch under heavy tension, especially between opposing lines.
 

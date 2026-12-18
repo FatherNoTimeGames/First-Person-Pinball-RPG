@@ -18,7 +18,7 @@ Esc frees the desktop mouse. Click to capture it again.
 
 ## First run
 
-1. Aim at the left wall near **02**. Tap LT. Aim at the right wall near **07** and tap RT. The room braces you automatically. Try the opposite trigger order next time.
+1. Aim at the left wall near **03**. Tap LT. Aim at the right wall near **06** and tap RT. The room braces you automatically. Try the opposite trigger order next time.
 2. **Press again** and hold both triggers until both meters fill. Let go. The load stays put. Each meter shows the actual cable length in metres and the fraction of full tension. Holding either side separately changes its share of the pull. A held firing press only attaches.
 3. Look at the far wall. The white reticle aims a grapple. The green ring predicts the next contact or the stopping point of a short launch. EXIT shows the forecast speed when the cables let go. The overhead map keeps the start at the bottom. The white arrow shows your view direction and the green line shows your route.
 4. **Tap both triggers together** to release the brace. The cables pull briefly and drop automatically. A single tap drops just that line and clears the stored load. If both pulls cancel, replace one anchor or change the balance. A weak shot may stop before reaching a wall.
@@ -32,14 +32,14 @@ Aim level and set both anchors beside matching numbers on opposite walls. Try **
 
 ## One adjustment to try
 
-Open the launch scene and select **Glide**. Change **Drag** from **6** to **5** in the Inspector, save and replay the same launch. The player should coast farther after the first rebound. Restore 6 before running the reference checks.
+Open the launch scene and select **Glide**. Change **Drag** from **3.2** to **2.8** in the Inspector, save and replay the same launch. The player should coast farther after the first rebound. Restore 3.2 for the [current playtest](phase-2.md).
 
 | Scene node | Inspector controls |
 | --- | --- |
-| LaunchLab / Chamber | Start distance, lateral offset, fixed eye height (default 1.65 m) and room dimensions |
+| LaunchLab / Chamber | Start distance, lateral offset, fixed eye height (default 1.65 m) and [room and bumper settings](experiments.md#arena-and-glide) |
 | Controls | Stick speed, dead zone, mouse and touch sensitivity |
 | Slingshot | Tap timing, load duration, thresholds, player mass, full tension per line and strain at full load |
-| Glide | Drag, rebound speed retention, radius and stopping threshold |
+| Glide | Drag, drag taper, peak speed, rebound speed retention, radius and stopping threshold |
 | View / Overlay / Instruments / Feedback | Field of view, overhead map opacity and sound level on their respective nodes |
 
 The initial hold threshold is 0.21 s. Both loaded taps must finish within 0.17 s of each other. These values are provisional. If a launch accidentally detaches one line, try changing **Pair Window** before changing the hold threshold.
@@ -48,4 +48,4 @@ The initial hold threshold is 0.21 s. Both loaded taps must finish within 0.17 s
 
 Run `godot --headless --script res://tests/phase_1.gd` from the root. The [test suite](../tests/phase_1.gd) exercises the scene, input mappings, launch, cancellation, rebound, prediction and relaunch. It compares first hits and stopping points across 150 seeded trajectories at different step sizes.
 
-At default tuning, the reference shot uses 55° left and 20° right at full load. It exits at about 25.4 m/s, hits about 5.5 m left of the seam and stops about 24.1 m down the room. Mirroring the angles hits the right band. The suite also checks steep floor and ceiling grabs, fixed eye height, sideways rebounds, cable energy and predicted exit speed. The checks use simulated input. Physical controller feel and tablet performance still need a playtest.
+In the original 42 × 26 m regression room with constant drag, the reference shot uses 55° left and 20° right at full load. It exits at about 25.4 m/s, hits about 5.5 m left of the seam and stops about 24.1 m down the room. Mirroring the angles hits the right band. The suite also checks steep floor and ceiling grabs, fixed eye height, sideways rebounds, cable energy and predicted exit speed. The checks use simulated input. Physical controller feel and tablet performance still need a playtest.

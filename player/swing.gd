@@ -1,6 +1,6 @@
 extends Resource
 ## Integrates both moving tethers in the same horizontal world as Glide.
-## The preview uses the same step with copies, including reel rates, drag and wall sweeps.
+## The preview uses the same step with copies, including reel rates, drag and collision sweeps.
 const FloorPlane = preload("res://player/floor_plane.gd")
 const Glide = preload("res://player/glide.gd")
 const Slingshot = preload("res://player/slingshot.gd")
@@ -95,14 +95,18 @@ func _move(motion: Glide, lines: Array, rig: Slingshot, delta: float) -> void:
 		motion.step(dt)
 
 
-## Assumes the current reel inputs stay constant. Stop at first wall contact.
+## Assumes the current reel inputs stay constant. Stop at the first wall or bumper.
 func forecast(motion: Glide, rig: Slingshot) -> PackedVector2Array:
 	_ensure_probe(motion)
 	var points := PackedVector2Array([motion.point])
 	_probe.point = motion.point
 	_probe.velocity = motion.velocity
 	_probe.bounds = motion.bounds
+	_probe.field = motion.field
+	_probe.body_radius = motion.body_radius
 	_probe.drag = motion.drag
+	_probe.drag_taper = motion.drag_taper
+	_probe.peak_speed = motion.peak_speed
 	_probe.stop_speed = motion.stop_speed
 	_probe.rebound_retention = motion.rebound_retention
 	_contact = Vector2.INF

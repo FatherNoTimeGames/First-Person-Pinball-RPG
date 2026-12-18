@@ -1,6 +1,7 @@
 extends RefCounted
 ## Two massless, elastic cables on a floor-constrained body. A short, deterministic
 ## trajectory supplies both the prediction and the actual motion out of the brace.
+const BumperField = preload("res://room/bumper_field.gd")
 const FloorPlane = preload("res://player/floor_plane.gd")
 const DT := 1.0 / 240.0
 const MAX_TIME := 2.0
@@ -19,7 +20,14 @@ var _mass: float
 
 
 func _init(
-	origin: Vector3, lines: Array, bounds: Rect2, mass: float, rating: float, strain: float
+	origin: Vector3,
+	lines: Array,
+	bounds: Rect2,
+	mass: float,
+	rating: float,
+	strain: float,
+	field: BumperField = null,
+	body_radius := 0.0
 ) -> void:
 	_height = origin.y
 	_mass = mass
@@ -36,7 +44,7 @@ func _init(
 		_rest[i] = length / (1.0 + force / axial_rigidity)
 		_stiffness[i] = axial_rigidity / maxf(_rest[i], 0.001)
 		energy_joules += 0.5 * force * (length - _rest[i])
-	_integrate(FloorPlane.project(origin), bounds)
+	_integrate(FloorPlane.project(origin), bounds, field, body_radius)
 
 
 func _acceleration(p: Vector2) -> Vector2:
@@ -53,19 +61,22 @@ func _acceleration(p: Vector2) -> Vector2:
 	return FloorPlane.project(force) / _mass
 
 
-func _integrate(point: Vector2, bounds: Rect2) -> void:
+func _integrate(point: Vector2, bounds: Rect2, field: BumperField, body_radius: float) -> void:
 	var v := Vector2.ZERO
 	var a := _acceleration(point)
 	positions.append(point)
 	velocities.append(v)
 	loads.append(_load)
 	for tick in int(MAX_TIME / DT):
-		# Shed both lines when net work stops being positive, or at the first wall.
+		# Shed both lines when net work stops being positive, or at the first impact.
 		if a.length_squared() < 0.000001 or (tick > 0 and v.dot(a) <= 0.0):
 			break
-		# Velocity Verlet. Clip this substep to the wall before handing off to glide.
+		# Velocity Verlet. Clip this substep to the first obstacle before handing off to glide.
 		var travel := v * DT + 0.5 * a * DT * DT
 		var fraction := 1.0
+		if field and travel.length_squared() > 0.0:
+			var hit := field.sweep(point, travel.normalized(), body_radius, travel.length())
+			fraction = minf(1.0, hit.x / travel.length())
 		for axis in 2:
 			if travel[axis] > 0.0:
 				fraction = minf(fraction, (bounds.end[axis] - point[axis]) / travel[axis])

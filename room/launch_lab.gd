@@ -40,8 +40,10 @@ func reset_room() -> void:
 	pull = null
 	pull_time = 0.0
 	sling.reset()
-	glide.reset(chamber.dimensions.z, chamber.dimensions.x, start)
+	glide.reset(chamber.dimensions.z, chamber.dimensions.x, start, chamber.field)
 	sling.bounds = glide.bounds
+	sling.field = glide.field
+	sling.body_radius = glide.body_radius
 	controls.angles = Vector2.ZERO
 	impacts = 0
 	catch_speed = 0.0

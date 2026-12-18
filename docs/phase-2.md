@@ -1,4 +1,4 @@
-# Phase 2 · Carve and release
+# Phase 2.1 · Carve and release
 
 [Project status](status.md) · [Launch controls](phase-1.md) · [Update instructions](updates.md)
 
@@ -6,11 +6,12 @@
 
 ## First run
 
-Use the [launch sequence](phase-1.md) in the 42 m long, 26 m wide room. Look level and put both lines near matching **04** marks on opposite walls for a straight start. Try about three quarters tension for more time to aim. Look right before tapping both triggers to launch. The short initial pull uses both lines. As soon as the HUD reads **COASTING**, either line can catch again.
+The [expanded arena](experiments.md#arena-and-glide) has eight red bumpers. You can grapple anywhere on their exposed surfaces. The red circles on the map show their positions. The center lane is open.
 
-1. As a number on the right wall comes alongside, tap RT on it. Let the cable catch. Look toward the far end while the turn develops. Before you tap RT again, call where the green ring will land. Check the catch and exit speeds.
-2. Reset with Y. Repeat the approach and tap RT again at the same landmark. Release the firing press and **hold RT again** to reel. Let go to pause winding without detaching. Hold again to resume or tap to cut loose.
-3. Try a left turn with LT. Try catching a point ahead of you. You should coast until the slack runs out. For a two-line pass, set the other line while turning and tap just one off. The remaining line can still change your heading.
+1. Stand at the start and aim level at the middle of the nearest left and right bumpers. Tap LT on the left, then RT on the right. [Load both lines](phase-1.md) fully, release the triggers and tap both together. Coast straight through the middle. Notice how long you have to pick the next anchor.
+2. Reset with Y and repeat. Look right before releasing the brace. When the first right bumper comes alongside, tap RT to catch it. Leave the line long for a wide carve. Call your exit, tap RT again and compare the catch and exit speeds.
+3. Repeat that catch, let the firing press up and **hold RT again** to reel. Release to pause winding, hold again to resume or tap to cut loose. Compare the turn at the same point in time.
+4. Try the left side with LT or catch a side wall instead. For two lines, set the second while turning and tap just one off. For a clean wall-to-wall launch use the matching **04** marks at full load.
 
 Mouse buttons, Q and E, and the two lower touch pads follow the same rules. Looking never steers the glide. If drag stops you, existing anchors stay set with their load cleared. Set any missing line and use the normal standstill launch.
 
@@ -26,11 +27,19 @@ Select **LaunchLab** and expand **Swing** in the Inspector, or open [swing_defau
 
 ## Verification
 
-Use Godot 4.8 and run both suites from the project root.
+Use Godot 4.8 and run all three suites from the project root.
 
 ```sh
 godot --headless --script res://tests/phase_1.gd
 godot --headless --script res://tests/phase_2.gd
+godot --headless --script res://tests/phase_2_1.gd
 ```
 
-In the default [matched test](../tests/phase_2.gd), both runs start at 22 m/s with a side anchor 13 m away. After 0.60 seconds, the long line turns about 59° at 23.8 m/s. Holding to reel after firing turns about 75° at 27.5 m/s. These are reference outcomes for the provisional settings. They do not establish controller comfort. Record the first point where the result surprised you.
+The [live arena test](../tests/phase_2_1.gd) measures 104.34 m in 8.66 s from a 25 m/s coast in the center lane. The same starting speed with the former constant drag would take 52.08 m on open floor. The first bumper pair at full load gives about 23.1 m/s. Catch the right bumper one second after triggering the launch and compare after half a second.
+
+| Trial | Catch | Exit | Turn |
+| --- | --- | --- | --- |
+| Hold the radius | 21.1 m/s | 22.7 m/s | 50° |
+| Reel after latching | 21.1 m/s | 25.6 m/s | 65° |
+
+The two earlier suites keep the 42 × 26 m room and original constant drag for comparisons. In the original [matched test](../tests/phase_2.gd), both runs start at 22 m/s with a side anchor 13 m away. After 0.60 seconds, the long line turns about 59° at 23.8 m/s. Holding to reel after firing turns about 75° at 27.5 m/s. These are reference outcomes for the provisional settings. They do not establish controller comfort. Record the first point where the result surprised you.

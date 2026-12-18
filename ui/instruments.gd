@@ -90,7 +90,7 @@ func _heading(speed: float, still: bool) -> void:
 	_panel(Vector2(26, 24), 204, 68, INK)
 	for x in [43, 50, 57]:
 		draw_line(Vector2(x, 54), Vector2(x + 7, 38), BEAM, 4.0, true)
-	_label("CARVE LAB   /   02", Vector2(77, 53), 15, CHALK)
+	_label("CARVE LAB  /  2.1", Vector2(77, 53), 15, CHALK)
 	_label(reset, Vector2(44, 79), 13, SOFT)
 	var origin := Vector2(size.x - 185, 250)
 	_panel(origin, 159, 36, INK)
@@ -115,6 +115,11 @@ func _map(end: Vector2, show_path: bool, target: Vector3, arc: PackedVector2Arra
 	_panel(pos, 159, 222, Color(INK, map_opacity))
 	draw_rect(box, Color("738896"), false, 1.5)
 	draw_dashed_line(base, Vector2(base.x, box.position.y), Color("647989"), 1, 4)
+	for point in lab.chamber.field.centers:
+		var disc := base + _overhead(point) * factor
+		var radius: float = lab.chamber.field.radius * factor
+		draw_circle(disc, radius, Color("bc4244"), true, -1, true)
+		draw_circle(disc, radius, Color("ffb2a5"), false, 1.0, true)
 	for y in [box.position.y, box.end.y]:
 		for i in 2:
 			var x := center.x + (2 * i - 1) * box.size.x * 0.245
@@ -319,8 +324,11 @@ func _prompt(still: bool, valid: bool, speed: float) -> void:
 			title = "READY TO LAUNCH"
 			tip = "Tap " + pair + " together to release"
 			ready = true
-			if lab.glide.bounds.grow(-0.01).has_point(lab.forecast()):
-				title = "SHORT LAUNCH"
+			var end: Vector2 = lab.forecast()
+			if lab.glide.at_bumper(end):
+				title = "BUMPER AHEAD"
+			elif lab.glide.bounds.grow(-0.01).has_point(end):
+				title = "COAST TO STOP"
 				tip = "Hold for more power or tap " + pair + " to launch"
 				if sling.lines[0].tension >= 1.0 and sling.lines[1].tension >= 1.0:
 					tip = "Tap " + pair + " to launch or one to replace it"

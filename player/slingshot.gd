@@ -5,6 +5,7 @@ signal latched(index: int)
 signal dropped(index: int)
 signal loaded(index: int)
 
+const BumperField = preload("res://room/bumper_field.gd")
 const ElasticLaunch = preload("res://player/elastic_launch.gd")
 @export_group("Controls")
 @export_range(0.08, 0.5, 0.01) var hold_seconds: float = 0.21
@@ -36,6 +37,8 @@ var pending := -1
 var time_left := 0.0
 var origin := Vector3.ZERO
 var bounds: Rect2
+var field: BumperField
+var body_radius: float
 var _solution: ElasticLaunch
 var _key: Array = []
 
@@ -88,6 +91,8 @@ func solution() -> ElasticLaunch:
 	var key := [
 		origin,
 		bounds,
+		field,
+		body_radius,
 		player_mass_kg,
 		full_tension_n,
 		strain_at_full_load,
@@ -99,7 +104,14 @@ func solution() -> ElasticLaunch:
 	if key != _key:
 		_key = key
 		_solution = ElasticLaunch.new(
-			origin, lines, bounds, player_mass_kg, full_tension_n, strain_at_full_load
+			origin,
+			lines,
+			bounds,
+			player_mass_kg,
+			full_tension_n,
+			strain_at_full_load,
+			field,
+			body_radius
 		)
 	return _solution
 
