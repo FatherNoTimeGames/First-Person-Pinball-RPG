@@ -2,7 +2,7 @@
 
 [Launch and tension](launch-controls.md) · [Hop](hop.md) · [Moving anchors](moving-anchors.md)
 
-**Confirmed** · LT and RT share one aimed grapple. During windup the first trigger controls tension and the second enables steering. During a moving catch the first squeeze owns the reel. If both overlap, release and press the second one again before it can reel. LB and RB pull to the sides of travel. Looking around never steers your glide.
+**Confirmed** · LT and RT share one aimed grapple. During windup the first trigger controls tension and the second enables steering. During a moving catch the first squeeze owns the reel. If both overlap, release and press the second one again before it can reel. LB and RB pull to the sides of travel. Looking around preserves free glide direction. An aimed enemy catch now allows [steering under tension](handling.md).
 
 ## Square arena
 
@@ -10,7 +10,7 @@ The original single-line controls and quick pulls felt good in play. Keep the si
 
 - The straight guide ramps up over 0.14 seconds to 36° per second at full deflection, with a ±30° limit. Center the stick to retain the selected angle. Only the component of cable force along the chosen heading accelerates the skates during launch.
 - The room is 200 × 200 m. Six red bumpers stay 5 m across and 3.2 m high. Four blue pillars are 5 m across. Four gold poles are one third that diameter. Both support types reach the 18 m ceiling. All three accept anchors, wrap the cable and block movement.
-- Give near misses a small correction toward a visible cylinder. Direct hits keep their exact contact. Aim assistance leaves the view alone. A small green ring marks a corrected contact near the reticle. Try 2.25° beyond a visible edge for LT/RT and 12° for LB/RB. A miss still reaches ordinary surfaces within cable range.
+- [Phase 3.1](handling.md) adds a second sight for visible lock points. LB/RB retain a 12° side assist.
 - Reduce the powered push, reel speed and glide drag. Let a powered carve continue building speed past the former assist cutoff. Ordinary rebounds carry 90% of impact speed. Red bumpers alone send you off at 150% of impact speed. Each red bumper needs 0.20 seconds clear of contact to recharge. A faster repeat hit on that same bumper gets the ordinary rebound. This prevents an exactly aligned shot from multiplying speed indefinitely in a fraction of a second. Other bumpers stay armed.
 
 ## Run it
@@ -56,11 +56,12 @@ Change one Inspector setting at a time in the single-grapple scene. To try a slo
 
 A normal swing takes up cable as the path shortens. Either trigger resumes at the current length. A held bumper uses the same routed swing without the winch. The [hop](hop.md) works during either action. The guide accounts for the remaining hop distance.
 
-Run both [movement](../tests/single_grapple.gd) and [mass](../tests/moving_anchors.gd) checks from the project root.
+Run the [handling](../tests/handling.gd), [movement](../tests/single_grapple.gd) and [mass](../tests/moving_anchors.gd) checks from the project root.
 
 ```sh
 godot --headless --script res://tests/single_grapple.gd
 godot --headless --script res://tests/moving_anchors.gd
+godot --headless --script res://tests/handling.gd
 ```
 
 Use a physical controller and a tablet for the feel and performance checks.

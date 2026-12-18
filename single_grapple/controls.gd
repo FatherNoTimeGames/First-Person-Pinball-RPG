@@ -26,9 +26,22 @@ var _queued := Vector2.ZERO
 var _steer_source := &""
 var _shift := false
 var _swipes := {}
+var _pending_look := Vector2.ZERO
+
+
+# Combine mouse and touch events with the stick before limiting angular speed.
+func _look(offset: Vector2) -> void:
+	_pending_look += offset
+
+
+func step(delta: float) -> void:
+	super.step(delta)
+	super._look(_pending_look)
+	_pending_look = Vector2.ZERO
 
 
 func _clear() -> void:
+	_pending_look = Vector2.ZERO
 	_armed = true
 	lean = 0.0
 	_directions.fill(false)
@@ -100,6 +113,7 @@ func _edge(down: bool, source: StringName = &"touch") -> void:
 
 
 func reset_feet() -> void:
+	_pending_look = Vector2.ZERO
 	_swipes.clear()
 	guard_steering()
 

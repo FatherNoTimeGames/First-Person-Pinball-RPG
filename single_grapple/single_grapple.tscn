@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://single_grapple/lab.gd" id="1"]
 [ext_resource type="Script" path="res://room/chamber.gd" id="2"]
@@ -8,6 +8,9 @@
 [ext_resource type="Script" path="res://single_grapple/instruments.gd" id="6"]
 [ext_resource type="Script" path="res://ui/feedback.gd" id="7"]
 [ext_resource type="Script" path="res://single_grapple/corrections.gd" id="8"]
+
+[ext_resource type="Script" path="res://single_grapple/pace.gd" id="9"]
+[ext_resource type="Script" path="res://single_grapple/look.gd" id="10"]
 
 [node name="SingleGrapple" type="Node3D"]
 script = ExtResource("1")
@@ -23,6 +26,12 @@ script = ExtResource("4")
 
 [node name="Corrections" type="Node" parent="."]
 script = ExtResource("8")
+
+[node name="Pace" type="Node" parent="."]
+script = ExtResource("9")
+
+[node name="Look" type="Node" parent="."]
+script = ExtResource("10")
 
 [node name="Controls" type="Node" parent="."]
 script = ExtResource("5")

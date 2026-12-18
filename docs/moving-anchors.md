@@ -22,13 +22,15 @@
 | [Grapple](../single_grapple/grapple.gd) | Player 80 kg. Shared tension, reel and carve settings apply to both catches. |
 | [Instruments](../single_grapple/instruments.gd) | Swing preview refreshes at 20 Hz by default. Reel and hop transitions refresh it immediately. |
 
-**How it works** · A direct hit stores a local point on the moving body. The cable pulls along the route at each end. Damping uses the speed at which the ends approach one another. Passive take-up removes slack without applying force. The winch engages immediately. A loaded launch transfers momentum to the target as the charge releases. The selected launch line remains straight. [Cable routing](../player/cable_route.gd) updates contacts from either end.
+**How it works** · A direct hit stores a local point on the moving body. [Phase 3.1](handling.md) now lets that point slide with aim. The cable pulls along the route at each end. Damping uses the speed at which the ends approach one another. Passive take-up removes slack without applying force. The winch engages immediately. A loaded launch transfers momentum to the target as the charge releases. The selected launch line remains straight. [Cable routing](../player/cable_route.gd) updates contacts from either end.
 
 [Pair physics](../enemies/pair.gd) uses separate live and predicted bodies. The long green glide guide estimates moving contacts up to the next target rebound and updates as the room changes. The purple swing guide reuses the near future of the current path for a few frames. Very fast impacts and crowded contacts need hands-on review.
 
-**Automated comparison** · In the [matched test](../tests/moving_anchors.gd), the player starts at 20 m/s with a target 20 m to the side. After 0.50 s without reeling, the light catch turns the player about 6° and moves the target 2.11 m. The heavy catch turns the player about 29° and moves the target 0.21 m. These measurements describe the current defaults. The playtest decides whether the difference feels right.
+**Phase 3 baseline before steering** · In the [matched test](../tests/moving_anchors.gd), the player starts at 20 m/s with a target 20 m to the side. After 0.50 s without reeling, the light catch turns the player about 6° and moves the target 2.11 m. The heavy catch turns the player about 29° and moves the target 0.21 m. With Phase 3.1 handling on the same half-second real-time pass, the values are about 4.6° and 1.58 m for LIGHT and 23.3° and 0.14 m for HEAVY. The playtest decides whether the difference feels right.
 
 ## Light-enemy throw experiment
+
+The following records the Phase 3 baseline. See [Phase 3.1](handling.md) for the subsequent trial.
 
 **Playtest question** · Can the player use the light body as a projectile against the heavy body at current speeds?
 

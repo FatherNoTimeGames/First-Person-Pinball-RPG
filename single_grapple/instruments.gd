@@ -1,6 +1,8 @@
 extends "res://ui/instruments.gd"
 ## Reuse the original range reticle, trajectory laser, floor guides and drawing helpers.
 const CABLE := Color("ffb45d")
+const LOCK := Color("58daff")
+const THROW := Color("ffdc58")
 
 ## Reuse the near-future path for a few frames while the swing is unchanged.
 ## The reticle, exit guide and launch preview always follow live input.
@@ -67,14 +69,23 @@ func _draw() -> void:
 			draw_circle(hit, 20, BEAM, false, 2.5, true)
 		else:
 			_laser(end)
-	if rig.line == null and target.is_finite():
-		var lock_point: Vector2 = lab.view.unproject_position(target)
-		if lock_point.distance_squared_to(size * 0.5) > 9.0:
-			draw_circle(lock_point, 5.5, INK, false, 4, true)
-			draw_circle(lock_point, 5.5, Color("62ffbe"), false, 2, true)
+	var spot: Vector3 = lab.lock.point
+	if rig.line != null and rig.line.target >= 0 and rig.line.route.bends.is_empty():
+		spot = rig.line.anchor
+	if spot.is_finite() and _visible(spot):
+		_lock_reticle(lab.view.unproject_position(spot))
 	_reticle(target.is_finite())
 	_map(end, speed > motion.stop_speed, target, path)
 	_info(speed, target.is_finite())
+
+
+func _lock_reticle(at: Vector2) -> void:
+	var tint := THROW if lab.pace.aligned else LOCK
+	for ink in [INK, tint]:
+		var width := 5.0 if ink == INK else 2.5
+		draw_circle(at, 19, ink, false, width, true)
+		for d in [Vector2.RIGHT, Vector2.UP, Vector2.LEFT, Vector2.DOWN]:
+			draw_line(at + d * 19, at + d * 26, ink, width, true)
 
 
 func _wire(lead: Vector3) -> void:
@@ -154,6 +165,20 @@ func _info(speed: float, valid: bool) -> void:
 	_panel(Vector2(26, 24), 204, 68, INK)
 	_label("HYPERBOUNCE", Vector2(44, 52), 17, CHALK)
 	_label(reset, Vector2(44, 78), 13, SOFT)
+	_panel(Vector2(26, 98), 204, 60, INK)
+	_label("MAX", Vector2(44, 121), 14, SOFT)
+	_label("AVG", Vector2(44, 145), 14, SOFT)
+	_label("%.1f m/s" % lab.pace.peak, Vector2(108, 121), 16, CHALK)
+	_label("%.1f m/s" % lab.pace.average, Vector2(108, 145), 16, CHALK)
+	if lab.pace.scale < 0.999:
+		var tag := "ON TARGET" if lab.pace.aligned else "TIME"
+		_panel(Vector2(26, 164), 204, 32, INK)
+		_label(
+			"%s    %.2f×" % [tag, lab.pace.scale],
+			Vector2(44, 186),
+			14,
+			THROW if lab.pace.aligned else LOCK
+		)
 	var origin := Vector2(size.x - 185, 188)
 	_panel(origin, 159, 36, INK)
 	_label(readout, origin + Vector2(12, 23), 13, SOFT)

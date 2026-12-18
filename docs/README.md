@@ -2,6 +2,7 @@
 
 - [Project status](status.md) tracks decisions, the current test, open questions and audits.
 - [Play and update](../README.md) covers both download options.
+- [Aiming and timing a throw](handling.md) covers Phase 3.1 and speed tracking.
 - [Moving anchors](moving-anchors.md) covers the Phase 3 comparison and mass settings.
 - [Launch controls](launch-controls.md) explains the Phase 2.5 windup and larger arena.
 - [Single grapple](single-grapple.md) collects current controls, tuning and test commands.

@@ -56,6 +56,7 @@ func _run() -> void:
 	_aim_assist()
 	_wrap_sizes()
 	_momentum()
+	_run_stats()
 	print("One grapple  |  %d checks  |  %d failures" % [checks, failures])
 	await create_timer(0.6).timeout
 	lab.queue_free()
@@ -621,7 +622,7 @@ func _aim_assist() -> void:
 	rig.max_anchor_distance = 20
 	_check(not lab.aim_point().is_finite(), "assist respects cable reach")
 	rig.max_anchor_distance = 56
-	lab.controls.angles.y = -16
+	lab.controls.angles.y = -4
 	lab._place_view()
 	_check(not lab.aim_point().is_finite(), "outside reticle cone stays a miss")
 	lab.controls.angles = Vector2(-32, 0)
@@ -696,7 +697,10 @@ func _momentum() -> void:
 	_check(is_equal_approx(rig.reel_speed, 5) and rig.reel_acceleration < 12, "slower winch")
 	_start(Vector2(45, 0), Vector2(30, 0))
 	_advance(120)
-	_check(absf(g.velocity.length() - 27) < 0.005, "lighter drag")
+	_check(
+		absf(g.velocity.length() - (30 - 3 * g._clock)) < 0.005 and g._clock < 1,
+		"drag uses simulated time"
+	)
 	_start()
 	var probe = g.duplicate()
 	lab.add_child(probe)
@@ -912,3 +916,24 @@ func _hop_touch() -> void:
 	var expected: Vector2 = START + Vector2(1, -1).normalized() * g.hop_distance
 	_check(g.point.distance_to(expected) < 0.001, "one diagonal hop per touch swipe")
 	_check(input.angles == Vector2.ZERO, "swipe never takes over camera")
+
+
+func _run_stats() -> void:
+	_charge(0)
+	_check(lab.pace.peak == 0 and lab.pace.average == 0, "exclude launch preview")
+	_tap(JOY_BUTTON_A)
+	_finish_pull()
+	_check(lab.pace.peak > 0, "count actual launch")
+	_start(START, Vector2(45, 0))
+	_advance(1)
+	var fast: float = g.velocity.length()
+	g.velocity = Vector2(-20, 0)
+	lab._physics_process(2 * DT)
+	var w: float = lab.pace.travel_scale(45)
+	var expected: float = (fast * w + 2 * g.velocity.length()) / (w + 2)
+	g.velocity = Vector2.ZERO
+	_advance(120)
+	_check(is_equal_approx(lab.pace.peak, fast), "preserve peak after slowing")
+	_check(is_equal_approx(lab.pace.average, expected), "time-weighted speed excludes idle")
+	_tap(JOY_BUTTON_Y)
+	_check(lab.pace.peak == 0 and lab.pace.average == 0, "restart clears run stats")

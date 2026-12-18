@@ -19,6 +19,10 @@ const SAMPLE_SECONDS := STEP * SAMPLE_TICKS
 @export_range(4, 200, 1) var max_anchor_distance := 56.0
 @export_range(20, 200, 1) var player_mass_kg := 80.0
 @export_range(500, 10000, 50) var full_tension_n := 4800.0
+@export_group("Enemy handling")
+@export_range(0, 1, 0.01) var steering_strength := 0.38
+@export_range(2, 80, 1) var full_steer_angle := 32.0
+@export_range(1, 30, 1) var hook_slide_speed := 9.0
 @export_group("Launch")
 @export_range(0.2, 3, 0.05) var full_load_seconds := 1.65
 ## Time to bleed the full charge back to zero while retaining the hook.
@@ -47,6 +51,8 @@ class Cable:
 	var anchor: Vector3
 	var target := -1
 	var local_hit := Vector2.ZERO
+	var look := Vector2.INF
+	var sideways := 0.0
 	var route := Route.new()
 	var mode := Mode.SWING
 	var reeling := false
@@ -64,6 +70,8 @@ class Cable:
 		other.anchor = anchor
 		other.target = target
 		other.local_hit = local_hit
+		other.look = look
+		other.sideways = sideways
 		other.route.copy_from(route)
 		other.mode = mode
 		other.reeling = reeling
@@ -221,6 +229,46 @@ func deployed_limit() -> float:
 	return max_anchor_distance + (line.payout if line != null else 0.0)
 
 
+func aim_enemy(angles: Vector2) -> void:
+	if line != null and line.target >= 0 and not launching() and not side_active():
+		line.look = angles
+
+
+## Slide the contact around the near face. Keep extension unchanged as the
+## grip moves so looking up or down cannot pump the spring. The probe uses
+## the same rule with the last known aim.
+func _slide(cable: Cable, body: Glide, dt: float) -> void:
+	if not cable.look.is_finite() or not cable.route.bends.is_empty():
+		cable.sideways = 0.0
+		return
+	var pair := _pair(body)
+	var target := pair.bodies[cable.target]
+	var delta := target.point - body.point
+	var forward := delta.normalized()
+	var yaw := forward.angle_to(Vector2.RIGHT.rotated(-deg_to_rad(cable.look.y)))
+	cable.sideways = clampf(yaw / deg_to_rad(full_steer_angle), -1, 1)
+	var radius := target.body_radius
+	var distance := maxf(delta.length(), radius + 0.001)
+	var rim := acos(radius / distance) * 0.96
+	var turn := asin(clampf(sin(clampf(yaw, -PI / 2, PI / 2)) * distance / radius, -1, 1))
+	var desired := -forward.rotated(-clampf(turn, -rim, rim)) * radius
+	var old := cable.local_hit
+	var amount := hook_slide_speed * dt
+	if old.length() < radius - 0.001:
+		cable.local_hit = old.move_toward(desired, amount)
+	else:
+		cable.local_hit = old.rotated(
+			clampf(old.angle_to(desired), -amount / radius, amount / radius)
+		)
+	var h := height + tan(deg_to_rad(cable.look.x)) * (delta + desired).length()
+	var y := move_toward(cable.anchor.y, clampf(h, 0.01, targets.target_height - 0.01), amount)
+	var eye := PlaneXZ.world_at(body.point, height)
+	var next := PlaneXZ.world_at(target.point + cable.local_hit, y)
+	cable.rest = maxf(0.0, cable.rest + eye.distance_to(next) - eye.distance_to(cable.anchor))
+	cable.anchor = next
+	_route(cable, body)
+
+
 func _route(cable: Cable, body: Glide, hop_step := false) -> bool:
 	var previous := cable.route.length
 	var eye := PlaneXZ.world_at(body.point, height)
@@ -301,6 +349,7 @@ func advance(delta: float, lean: float) -> void:
 		_free_step(motion, delta)
 		return
 	if charging():
+		_slide(line, motion, delta)
 		var before := motion.point
 		_hop(line, motion, delta)
 		targets.live.step(motion, before, player_mass_kg, delta, true)
@@ -335,6 +384,7 @@ func _tick(cable: Cable, body: Glide, dt: float) -> bool:
 	if powered:
 		attached = _pull(cable, body, dt)
 	else:
+		_slide(cable, body, dt)
 		if not body.at_rest() or cable.target >= 0:
 			_swing(cable, body, dt)
 		body.step(dt)
@@ -377,7 +427,14 @@ func _swing(cable: Cable, body: Glide, dt: float) -> void:
 	var force := stiffness * (route.length - cable.rest) - damping * closing
 	force = maxf(force, effective_mass * reel_acceleration if winching else 0.0)
 	if cable.target >= 0:
-		pair.bodies[cable.target].velocity += outward * (force * dt / pair.masses[cable.target])
+		# Equal and opposite steering impulses. Only a loaded, unobstructed line can steer.
+		var side := outward.orthogonal() * (cable.sideways * steering_strength)
+		if not route.bends.is_empty():
+			side = Vector2.ZERO
+		pair.bodies[cable.target].velocity += (
+			(outward + side) * (force * dt / pair.masses[cable.target])
+		)
+		body.velocity -= side * (force * dt / player_mass_kg)
 	cable.tension = force / full_tension_n
 	var tangent := inward.normalized().orthogonal()
 	var speed := body.velocity.length()

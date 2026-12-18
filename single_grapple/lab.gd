@@ -5,8 +5,12 @@ const FloorPlane = preload("res://player/floor_plane.gd")
 @export_range(0.5, 3.0, 0.05) var eye_height := 1.65
 @export var start := Vector2(3.0, 0.0)
 ## Angular margin outside a visible cylinder. Zero disables near-miss correction.
-@export_range(0.0, 8.0, 0.25) var aim_assist_degrees := 2.25
+@export_range(0.0, 8.0, 0.25) var aim_assist_degrees := 1.5
+@export_range(1.0, 5.0, 0.25) var enemy_margin_multiplier := 2.0
 var targets
+var lock = preload("res://single_grapple/aim_lock.gd").new()
+@onready var pace = $Pace
+@onready var look = $Look
 @onready var chamber = $Chamber
 @onready var glide = $Glide
 @onready var sling = $Grapple
@@ -44,11 +48,14 @@ func _ready() -> void:
 
 
 func reset_room() -> void:
+	look.reset()
+	lock.clear()
 	controls.reset_feet()
 	sling.cut()
 	corrections.reset()
 	glide.reset(chamber.dimensions.z, chamber.dimensions.x, start, chamber.field)
 	targets.reset(glide)
+	pace.reset()
 	controls.angles = Vector2.ZERO
 	_place_view()
 
@@ -60,6 +67,8 @@ func _interrupt() -> void:
 
 
 func _dropped() -> void:
+	lock.clear()
+	pace.refresh(sling)
 	controls.end_windup()
 	corrections.reset()
 	feedback.drop()
@@ -90,6 +99,9 @@ func _trigger(down: bool) -> void:
 		corrections.reset()
 		_place_view()
 		sling.press(aim_point())
+		sling.aim_enemy(controls.angles)
+		pace.refresh(sling)
+		lock.clear()
 		if sling.charging() and not controls.winding:
 			controls.begin_windup()
 	else:
@@ -97,19 +109,38 @@ func _trigger(down: bool) -> void:
 
 
 func aim_point() -> Vector3:
-	var hit: Vector3 = sling.pick(
-		chamber, view.position, -view.basis.z, aim_assist_degrees, sling.max_anchor_distance
+	var ray := -view.basis.z
+	if sling.line != null:
+		var hit: Vector3 = sling.pick(chamber, view.position, ray, 0, sling.max_anchor_distance)
+		return hit if sling.can_reach(hit) else Vector3.INF
+	return lock.resolve(
+		chamber,
+		targets.live,
+		view.position,
+		ray,
+		sling.max_anchor_distance,
+		aim_assist_degrees,
+		enemy_margin_multiplier
 	)
-	return hit if sling.can_reach(hit) else Vector3.INF
 
 
 func _physics_process(delta: float) -> void:
-	controls.step(delta)
+	look.step(controls, sling, delta)
 	var lean: float = controls.read_feet(sling.charging())
 	corrections.advance(delta)
-	sling.advance(delta, lean)
+	if not pace.aligned:
+		pace.scale = pace.travel_scale(glide.velocity.length())
+	var dt: float = pace.scale * delta
+	sling.aim_enemy(controls.angles)
+	sling.advance(dt, lean)
+	pace.record(glide.velocity.length(), dt)
+	pace.refresh(sling)
 	targets.display()
 	_place_view()
+	if sling.line == null:
+		aim_point()
+	else:
+		lock.clear()
 
 
 func _place_view() -> void:

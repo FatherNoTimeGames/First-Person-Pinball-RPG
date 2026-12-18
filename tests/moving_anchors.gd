@@ -172,8 +172,16 @@ func _compare() -> void:
 		turn[i] = rad_to_deg(g.velocity.angle())
 		drift[i] = start.distance_to(target.point)
 		_check(
-			(PlaneXZ.project(rig.line.anchor) - target.point).distance_to(contact) < 0.001,
-			"hit point follows target"
+			(
+				(
+					(PlaneXZ.project(rig.line.anchor) - target.point).distance_to(
+						rig.line.local_hit
+					)
+					< 0.001
+				)
+				and absf(rig.line.local_hit.length() - contact.length()) < 0.001
+			),
+			"sliding hit follows the target rim"
 		)
 		_check(
 			PlaneXZ.project(lab.targets.models[i].position).distance_to(target.point) < 0.001,
@@ -254,7 +262,7 @@ func _contact() -> void:
 		_check((g.velocity.x > 0) == (i == 0), "light yields and heavy rebounds")
 		_reset()
 		g.point = Vector2(80, 0)
-		g.velocity = Vector2(1000, 0)
+		g.velocity = Vector2(4000, 0)  # Still sweeps more than 8 m in one slowed tick.
 		target.point = Vector2(84, 0)
 		_step(1)
 		_check(
@@ -269,7 +277,20 @@ func _contact() -> void:
 		lab._trigger(true)
 		_step(8)
 		_check(
-			rig.line.target == i and rig.line.anchor.x > 0, "moving anchor follows while charging"
+			(
+				rig.line.target == i
+				and target.point.y > 0
+				and (
+					absf(
+						(
+							PlaneXZ.project(rig.line.anchor).distance_to(target.point)
+							- target.body_radius
+						)
+					)
+					< 0.001
+				)
+			),
+			"reticle follows moving surface during charge"
 		)
 	_reset()
 	var a = pair.bodies[0]
