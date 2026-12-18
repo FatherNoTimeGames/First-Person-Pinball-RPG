@@ -21,6 +21,6 @@ The chamber is a rectangular volume. Its six faces supply the anchors. The elast
 
 ## Consistency audit
 
-Last full review covered [e333ec9](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/commit/e333ec9286a85e81f038672cb870e5280c530778) at the Phase 1 handoff. Checked the design, playable sequence, controls, linked documents, scene dependencies and clean import against the committed tree. All 346 automated checks passed. Reviewed the rendered room and HUD at 16 by 9 and 16 by 10. No physical device test yet.
+Last full review covered [0ab76cf](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/commit/0ab76cfc8f8d93ecf203b7dac2a00d1e4738ebee) at the Phase 2 milestone. Checked the design, scope, inputs, guide, scene references, dependencies and both Godot suites. All 398 launch and 69 swing checks passed. Reviewed the rendered guides at desktop and tablet proportions. Physical controls still need a playtest.
 
-Count with `git rev-list --count e333ec9..HEAD`. The Phase 2 source update brings the count to four. A milestone review follows before packaging. Audit again at 20 commits or the next major milestone, whichever comes first. Review affected documents, links and dependencies with each commit.
+Count with `git rev-list --count 0ab76cf..HEAD`. The package and audit record are one commit after that review. Audit at 20 commits or the next major milestone, whichever comes first. Review affected documents, links and dependencies with each commit.

@@ -8,7 +8,7 @@
 2. Extract the update directly into that folder. If the extractor creates a folder with the ZIP name, copy its **contents** instead. Merge matching folders and replace only matching files. Local edits in those individual files will be overwritten.
 3. Open the same project and let Godot rescan. Run the project normally.
 
-Phase 2 starts from [the Phase 1 elastic launch build](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/commit/05c9fdd19dd125d5f2b4e65eecd78ad551a8da7b). It preserves the scene file, project settings, existing input bindings, caches and unrelated local assets. The new dimensions apply to the original chamber defaults. A locally saved override on Chamber takes precedence.
+[Phase-2.zip](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/raw/refs/heads/main/updates/Phase-2.zip) starts from [the Phase 1 elastic launch build](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/commit/05c9fdd19dd125d5f2b4e65eecd78ad551a8da7b). It preserves the scene file, project settings, existing input bindings, caches and unrelated local assets. The new dimensions apply to the original chamber defaults. A locally saved override on Chamber takes precedence.
 
 ## Future updates
 
