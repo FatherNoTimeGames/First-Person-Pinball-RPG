@@ -30,4 +30,6 @@ The [Windows export preset](../export_presets.cfg) embeds the game in a single u
 godot --headless --export-release "Windows Desktop" build/HyperTension.exe
 ```
 
-**Verification** · The [tutorial test](../tests/tutorial.gd) drives the normal arena without moving targets or setting player velocity. The same 23 checks passed on the game data embedded in the exported EXE using Godot on Linux. Windows startup, controller feel and tablet performance still need hands-on testing.
+**Packaging check** · Export all game resources with the archive, builds, tests, downloads and docs excluded. Selecting the room alone omitted shared scripts and enemies during the first export. Running from the source folder masked the missing files. For every build, extract to an empty directory outside the project. Open the EXE on Windows or check its game data there with `godot --headless --main-pack HyperTension.exe --quit-after 15`. Check the log for missing resources as well as the exit code.
+
+**Verification** · The [tutorial test](../tests/tutorial.gd) drives the normal arena without moving targets or setting player velocity. The same 23 checks passed on the game data embedded in the exported EXE using Godot on Linux in a clean folder. A separate rendering check confirmed the guide opens on the first run and stays dismissed after a skip and restart. Windows startup, controller feel and tablet performance still need hands-on testing.
