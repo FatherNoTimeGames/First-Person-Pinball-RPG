@@ -33,6 +33,7 @@ Follow the [installation steps](../README.md). Tap the regular Play button in Go
 | Tug left/right or hold for a wider carve while free or towing | LB / RB | Z / C |
 | [Hop in any direction](hop.md) | Flick the left stick, then center | Arrow keys |
 | Restart the room | Y | R |
+| Skip or replay the [tutorial](tutorial.md) | Menu / Start | T |
 
 On touch, hold GRAPPLE to charge and release to ease tension. Use LEAN L/R during windup, swipe from the hop pad to hop, and tap LAUNCH to commit. For a moving catch use GRAPPLE, then REEL and DROP for the enemy. CUT still releases the movement cable. Drag outside the pads to aim. Tap the top-left panel to restart.
 
@@ -67,6 +68,7 @@ godot --headless --script res://tests/single_grapple.gd
 godot --headless --script res://tests/moving_anchors.gd
 godot --headless --script res://tests/handling.gd
 godot --headless --script res://tests/handoff.gd
+godot --headless --script res://tests/tutorial.gd
 ```
 
 Use a physical controller and a tablet for the feel and performance checks.

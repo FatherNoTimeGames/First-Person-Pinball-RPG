@@ -2,6 +2,7 @@ extends "res://player/controls.gd"
 ## Keep aim and trigger input separate from the stick's steering and hop gestures.
 signal enemy_reel(down: bool)
 signal drop_requested
+signal tutorial_requested
 signal launch_requested
 signal side_pull(side: int, down: bool)
 signal hop_requested(direction: Vector2)
@@ -224,7 +225,9 @@ func _input(event: InputEvent) -> void:
 		elif event.axis == JOY_AXIS_LEFT_Y:
 			_feet(Vector2(_stick.x, -event.axis_value))
 	elif event is InputEventJoypadButton:
-		if event.button_index == drop_button and event.pressed:
+		if event.button_index == JOY_BUTTON_START and event.pressed:
+			tutorial_requested.emit()
+		elif event.button_index == drop_button and event.pressed:
 			drop_requested.emit()
 		elif event.button_index == pull_left:
 			_pad_action(Pad.LEFT, event.pressed)
@@ -233,6 +236,9 @@ func _input(event: InputEvent) -> void:
 		elif event.button_index == launch_button and event.pressed:
 			launch_requested.emit()
 	elif event is InputEventKey and not event.echo:
+		if KEY_T in [event.physical_keycode, event.keycode] and event.pressed:
+			tutorial_requested.emit()
+			return
 		if reel_key in [event.physical_keycode, event.keycode]:
 			_edge(event.pressed, &"reel_key")
 			return
@@ -296,6 +302,10 @@ func _swipe(event: InputEvent) -> void:
 			hop_requested.emit(Vector2(offset.x, -offset.y).normalized())
 
 
+func tutorial_button(area: Vector2) -> Rect2:
+	return Rect2(area.x * 0.5 + 158, 22, 148, 54)
+
+
 func _touch(event: InputEvent) -> void:
 	if event is InputEventScreenDrag:
 		if fingers.get(event.index, -2) == -1:
@@ -312,6 +322,9 @@ func _touch(event: InputEvent) -> void:
 			_pad_action(pad, false)
 		return
 	var area := get_viewport().get_visible_rect().size
+	if tutorial_button(area).has_point(event.position):
+		tutorial_requested.emit()
+		return
 	if event.position.x < 230 and event.position.y < 96:
 		reset_requested.emit()
 		return

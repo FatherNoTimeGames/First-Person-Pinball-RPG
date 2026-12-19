@@ -1,5 +1,7 @@
 extends Node3D
 ## Coordinate the single-grapple room, horizontal glide, camera and sound.
+signal movement_cut
+signal enemy_released
 const TARGETS = preload("res://enemies/targets.tscn")
 const FloorPlane = preload("res://player/floor_plane.gd")
 @export_range(0.5, 3.0, 0.05) var eye_height := 1.65
@@ -19,6 +21,7 @@ var lock = preload("res://single_grapple/aim_lock.gd").new()
 @onready var view: Camera3D = $View
 @onready var hud = $Overlay/Instruments
 @onready var feedback = $Feedback
+@onready var tutorial = $Overlay/Tutorial
 
 
 func _ready() -> void:
@@ -30,7 +33,7 @@ func _ready() -> void:
 	corrections.room = chamber
 	controls.trigger.connect(_trigger)
 	controls.enemy_reel.connect(_reel_enemy)
-	controls.drop_requested.connect(sling.drop_enemy)
+	controls.drop_requested.connect(_release_enemy)
 	sling.enemy_dropped.connect(_enemy_dropped)
 	controls.launch_requested.connect(sling.launch)
 	sling.launched.connect(controls.end_windup)
@@ -48,6 +51,7 @@ func _ready() -> void:
 	glide.bounced.connect(_rebound)
 	pace.accent.connect(feedback.slowdown)
 	hud.lab = self
+	tutorial.setup(self)
 	reset_room()
 
 
@@ -106,11 +110,20 @@ func _rebound() -> void:
 	feedback.rebound()
 
 
+func _release_enemy() -> void:
+	if sling.enemy_line != null:
+		sling.drop_enemy()
+		enemy_released.emit()
+
+
 func _cut() -> void:
+	var carved: bool = sling.swinging() and not sling.side_active()
 	if sling.charging():
 		controls.guard_steering()
 	corrections.reset()
 	sling.cut()
+	if carved:
+		movement_cut.emit()
 
 
 func _trigger(down: bool) -> void:

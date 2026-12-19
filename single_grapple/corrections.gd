@@ -1,5 +1,6 @@
 extends Node
 ## Travel-relative quick pulls use the same cable as the aimed grapple.
+signal pulled
 const PlaneXZ = preload("res://player/floor_plane.gd")
 const Glide = preload("res://player/glide.gd")
 const Grapple = preload("res://single_grapple/grapple.gd")
@@ -60,6 +61,7 @@ func pull(request: int, down: bool) -> void:
 		var heading := motion.velocity.angle_to(rig.line.route.inward)
 		var limit := deg_to_rad(tap_degrees)
 		motion.velocity = motion.velocity.rotated(clampf(heading, -limit, limit))
+		pulled.emit()
 		rig.cut()
 	reset()
 
@@ -71,5 +73,8 @@ func advance(dt: float) -> void:
 		return
 	if side != 0:
 		_held += dt
-		if _held >= hold_seconds and not rig.side_active() and not _catch(hold_reach):
-			reset()
+		if _held >= hold_seconds and not rig.side_active():
+			if _catch(hold_reach):
+				pulled.emit()
+			else:
+				reset()

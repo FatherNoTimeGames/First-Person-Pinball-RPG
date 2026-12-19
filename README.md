@@ -1,16 +1,22 @@
 # HyperTension
 
-**Working title · Prototype 01 · Phase 3.3**
+**Working title · Prototype 01 · Phase 3.4**
 
 Skate through a 200 × 200 m arena in first person. Charge one grapple, hop in any direction and feel the difference between towing a light enemy and carving around a heavy one.
 
+## First playtest
+
+The [in-game tutorial](docs/tutorial.md) starts on first play. Aim down at the cyan floor marker, hold **RT** or **right mouse**, then press **A** or **Space**. Use **Y** or **R** to retry without losing completed steps. Use **Menu/Start** or **T** to skip or replay. There is no score or damage.
+
 ## Play in Godot 4.8
+
+**[HyperTension-3.4-update.zip](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/raw/refs/heads/main/updates/HyperTension-3.4-update.zip)** · Merge over **3.3**. Close Godot and back up any custom changes to the main scene, scripts or export presets. Extract beside `project.godot`, replace matching files and reopen the project. The update includes the tutorial and a Windows export preset. It leaves the project settings and arena tuning unchanged.
+
+## Earlier downloads
 
 **[HyperTension-3.3-update.zip](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/raw/refs/heads/main/updates/HyperTension-3.3-update.zip)** · Merge over **Hyperbounce 3.2**. Close Godot, back up any edits, extract into the folder containing `project.godot`, and replace matching files. Open the same project and press **Play Project**. The only change in `project.godot` is the working title. If you customized that file, keep it and change the application name to HyperTension yourself.
 
 **First pass with two cables** · While gliding, tap **RT** on LIGHT. The magenta line stays on the enemy. Aim at a red bumper and press **RT** again for an amber movement line. Try **LB/RB** while towing. Hold **LT** to reel and steer LIGHT. **X** drops LIGHT and **B** cuts the movement line. [Playtest and tuning](docs/handling.md).
-
-## Earlier downloads
 
 **[Hyperbounce-3.2-update.zip](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/raw/refs/heads/main/updates/Hyperbounce-3.2-update.zip)** · Update an existing **3.1** install. Close Godot, back up customized scripts, extract into the folder containing `project.godot` and replace matching files. Older installs need the intervening updates below first. No scene or project settings are replaced in 3.2.
 
@@ -18,7 +24,7 @@ Skate through a 200 × 200 m arena in first person. Charge one grapple, hop in a
 
 **[Hyperbounce-3-update.zip](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/raw/refs/heads/main/updates/Hyperbounce-3-update.zip)** · For an existing Hyperbounce 2.4 project. Close Godot, extract into the folder containing `project.godot`, merge the folders and replace matching files. This single update includes both phases. The main scene, project settings and unrelated files stay in place. Keep a copy of any scripts you customized.
 
-**[Hyperbounce-3.zip](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/raw/refs/heads/main/updates/Hyperbounce-3.zip)** · Phase 3 base project. Apply 3.1, 3.2 and 3.3 in order after extraction. Extract into an empty folder and import [project.godot](project.godot). Press **Play Project**. A checkout of main is also ready to play.
+**[Hyperbounce-3.zip](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/raw/refs/heads/main/updates/Hyperbounce-3.zip)** · Phase 3 base project. Apply 3.1, 3.2, 3.3 and 3.4 in order after extraction. Extract into an empty folder and import [project.godot](project.godot). Press **Play Project**. A checkout of main is also ready to play.
 
 ## First pass
 

@@ -8,6 +8,8 @@ const THROW := Color("ffdc58")
 ## Reuse the near-future path for a few frames while the swing is unchanged.
 ## The reticle, exit guide and launch preview always follow live input.
 @export_range(10, 120, 1) var swing_preview_hz := 20.0
+var can_launch := false
+var in_range := false
 var _sampled_tow
 var _sampled_enemy_reel := false
 var _sampled_line
@@ -107,7 +109,11 @@ func _draw() -> void:
 		_lock_reticle(
 			lab.view.unproject_position(hook.anchor), THROW if lab.pace.aligned else ENEMY
 		)
-	_reticle(target.is_finite())
+	in_range = target.is_finite()
+	can_launch = (
+		rig.charging() and speed >= rig.minimum_speed and rig.line.tension >= rig.minimum_load
+	)
+	_reticle(in_range)
 	_map(end, speed > motion.stop_speed, target, path, throw_path)
 	_info(speed, target.is_finite())
 
@@ -147,11 +153,7 @@ func _info(speed: float, valid: bool) -> void:
 	if rig.charging():
 		meter = rig.line.tension
 		readout = "EXIT"
-		prompt = (
-			"%s  LAUNCH" % launch
-			if speed >= rig.minimum_speed and meter >= rig.minimum_load
-			else "HOLD %s TO CHARGE" % fire
-		)
+		prompt = ("%s  LAUNCH" % launch if can_launch else "HOLD %s TO CHARGE" % fire)
 		var angle: float = rig.line.offset_degrees
 		var bearing := (
 			"CENTER"

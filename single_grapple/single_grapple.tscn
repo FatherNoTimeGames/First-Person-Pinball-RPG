@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://single_grapple/lab.gd" id="1"]
 [ext_resource type="Script" path="res://room/chamber.gd" id="2"]
@@ -11,6 +11,8 @@
 
 [ext_resource type="Script" path="res://single_grapple/pace.gd" id="9"]
 [ext_resource type="Script" path="res://single_grapple/look.gd" id="10"]
+
+[ext_resource type="Script" path="res://single_grapple/tutorial.gd" id="11"]
 
 [node name="SingleGrapple" type="Node3D"]
 script = ExtResource("1")
@@ -56,3 +58,13 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("6")
+
+[node name="Tutorial" type="Control" parent="Overlay"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("11")

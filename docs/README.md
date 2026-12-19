@@ -2,6 +2,7 @@
 
 - [Project status](status.md) tracks decisions, the current test, open questions and audits.
 - [Play and update](../README.md) covers the current patch and prior downloads.
+- [First playtest](tutorial.md) covers Phase 3.4 training, retry controls and Windows export.
 - [Towing while carving](handling.md) covers Phase 3.3, throw timing, camera controls and speed tracking.
 - [Moving anchors](moving-anchors.md) covers the Phase 3 comparison and mass settings.
 - [Launch controls](launch-controls.md) explains the Phase 2.5 windup and larger arena.
