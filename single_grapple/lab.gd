@@ -43,6 +43,7 @@ func _ready() -> void:
 	sling.loaded.connect(feedback.full)
 	sling.launched.connect(feedback.launch)
 	glide.bounced.connect(_rebound)
+	pace.accent.connect(feedback.slowdown)
 	hud.lab = self
 	reset_room()
 
@@ -69,6 +70,7 @@ func _interrupt() -> void:
 func _dropped() -> void:
 	lock.clear()
 	pace.refresh(sling)
+	look.reset()
 	controls.end_windup()
 	corrections.reset()
 	feedback.drop()
@@ -128,13 +130,14 @@ func _physics_process(delta: float) -> void:
 	look.step(controls, sling, delta)
 	var lean: float = controls.read_feet(sling.charging())
 	corrections.advance(delta)
-	if not pace.aligned:
-		pace.scale = pace.travel_scale(glide.velocity.length())
 	var dt: float = pace.scale * delta
-	sling.aim_enemy(controls.angles)
+	sling.aim_enemy(controls.angles, look.steer)
+	if sling.line != null:
+		# Preserve the cut window by slowing tow engagement with a lined-up throw.
+		sling.line.clock_ratio = 1.0 if pace.aligned else 1.0 / pace.scale
 	sling.advance(dt, lean)
 	pace.record(glide.velocity.length(), dt)
-	pace.refresh(sling)
+	pace.refresh(sling, delta)
 	targets.display()
 	_place_view()
 	if sling.line == null:

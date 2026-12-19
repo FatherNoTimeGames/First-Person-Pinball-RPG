@@ -262,7 +262,7 @@ func _contact() -> void:
 		_check((g.velocity.x > 0) == (i == 0), "light yields and heavy rebounds")
 		_reset()
 		g.point = Vector2(80, 0)
-		g.velocity = Vector2(4000, 0)  # Still sweeps more than 8 m in one slowed tick.
+		g.velocity = Vector2(1000, 0)  # Sweeps more than 8 m in one tick.
 		target.point = Vector2(84, 0)
 		_step(1)
 		_check(

@@ -43,6 +43,22 @@ func _draw() -> void:
 		return
 	var motion = lab.glide
 	var rig = lab.sling
+	var throw_path := PackedVector2Array()
+	var color := THROW if lab.pace.aligned else LOCK
+	if lab.pace.flash > 0:
+		for i in 10:
+			var edge := Rect2(Vector2.ZERO, size).grow(-3.0 * i)
+			draw_rect(edge, Color(color, 0.32 * lab.pace.flash * (1.0 - i / 10.0)), false, 3.0)
+	if rig.swinging() and rig.line.target >= 0 and not rig.side_active():
+		var enemy = lab.targets.live.bodies[rig.line.target]
+		var run: Vector2 = enemy.forecast(enemy.velocity) - enemy.point
+		if run.length() > 0.1:
+			var endpoint: Vector2 = (
+				enemy.point + run.limit_length(minf(18.0, enemy.velocity.length() * 0.75))
+			)
+			throw_path = PackedVector2Array([enemy.point, endpoint])
+			_ground_path(throw_path, color, true)
+
 	var target: Vector3 = lab.aim_point()
 	var powered: bool = rig.charging() or rig.launching()
 	var speed: float = motion.velocity.length()
@@ -75,7 +91,7 @@ func _draw() -> void:
 	if spot.is_finite() and _visible(spot):
 		_lock_reticle(lab.view.unproject_position(spot))
 	_reticle(target.is_finite())
-	_map(end, speed > motion.stop_speed, target, path)
+	_map(end, speed > motion.stop_speed, target, path, throw_path)
 	_info(speed, target.is_finite())
 
 
@@ -171,7 +187,7 @@ func _info(speed: float, valid: bool) -> void:
 	_label("%.1f m/s" % lab.pace.peak, Vector2(108, 121), 16, CHALK)
 	_label("%.1f m/s" % lab.pace.average, Vector2(108, 145), 16, CHALK)
 	if lab.pace.scale < 0.999:
-		var tag := "ON TARGET" if lab.pace.aligned else "TIME"
+		var tag := "ON TARGET" if lab.pace.aligned else "CATCH"
 		_panel(Vector2(26, 164), 204, 32, INK)
 		_label(
 			"%s    %.2f×" % [tag, lab.pace.scale],
@@ -222,7 +238,13 @@ func _info(speed: float, valid: bool) -> void:
 			)
 
 
-func _map(end: Vector2, show_path: bool, target: Vector3, arc: PackedVector2Array) -> void:
+func _map(
+	end: Vector2,
+	show_path: bool,
+	target: Vector3,
+	arc: PackedVector2Array,
+	throw_path: PackedVector2Array
+) -> void:
 	var pos := Vector2(size.x - 185, 24)
 	var dimensions: Vector3 = lab.chamber.dimensions
 	var extent := Vector2(dimensions.x, dimensions.z)
@@ -266,6 +288,13 @@ func _map(end: Vector2, show_path: bool, target: Vector3, arc: PackedVector2Arra
 		elif arc.is_empty():
 			draw_line(player, endpoint, BEAM, 2.3, true)
 		draw_circle(endpoint, 4.5, BEAM, false, 1.7, true)
+	if not throw_path.is_empty():
+		var origin := base + _overhead(throw_path[0]) * factor
+		var tip := base + _overhead(throw_path[1]) * factor
+		var tint := THROW if lab.pace.aligned else LOCK
+		draw_line(origin, tip, INK, 4, true)
+		draw_line(origin, tip, tint, 2, true)
+		draw_circle(tip, 2.0, tint, true, -1, true)
 	var facing := _overhead(FloorPlane.project(-lab.view.basis.z)).normalized()
 	var wing := facing.orthogonal() * 4.5
 	draw_colored_polygon(

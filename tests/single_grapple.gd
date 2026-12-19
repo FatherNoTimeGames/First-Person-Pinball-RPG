@@ -698,7 +698,7 @@ func _momentum() -> void:
 	_start(Vector2(45, 0), Vector2(30, 0))
 	_advance(120)
 	_check(
-		absf(g.velocity.length() - (30 - 3 * g._clock)) < 0.005 and g._clock < 1,
+		absf(g.velocity.length() - (30 - 3 * g._clock)) < 0.005 and is_equal_approx(g._clock, 1.0),
 		"drag uses simulated time"
 	)
 	_start()
@@ -929,8 +929,7 @@ func _run_stats() -> void:
 	var fast: float = g.velocity.length()
 	g.velocity = Vector2(-20, 0)
 	lab._physics_process(2 * DT)
-	var w: float = lab.pace.travel_scale(45)
-	var expected: float = (fast * w + 2 * g.velocity.length()) / (w + 2)
+	var expected: float = (fast + 2 * g.velocity.length()) / 3
 	g.velocity = Vector2.ZERO
 	_advance(120)
 	_check(is_equal_approx(lab.pace.peak, fast), "preserve peak after slowing")

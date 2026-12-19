@@ -32,6 +32,7 @@ func _run() -> void:
 	_locks()
 	_time()
 	_view()
+	_tow()
 	_throw()
 	print("Handling  |  %d checks  |  %d failures" % [checks, failures])
 	await create_timer(0.7).timeout
@@ -72,23 +73,13 @@ func _locks() -> void:
 
 func _time() -> void:
 	var pace = lab.pace
-	_check(pace.travel_scale(20) == 1 and pace.travel_scale(0) == 1, "normal through threshold")
-	_check(
-		(
-			pace.travel_scale(45) < pace.travel_scale(30)
-			and pace.travel_scale(120) < pace.travel_scale(45)
-		),
-		"progressive travel time"
-	)
 	for speed in [12, 45]:
 		lab.reset_room()
 		player.velocity = Vector2(speed, 0)
 		lab.controls._look(Vector2(1, 0))
 		lab._physics_process(DT)
 		_check(absf(lab.controls.angles.y + 1) < 0.001, "world scale independent of look")
-		_check(
-			absf(player._clock - DT * pace.travel_scale(speed)) < 0.00001, "world uses scaled step"
-		)
+		_check(absf(player._clock - DT * 1.0) < 0.00001, "no ambient slowdown")
 		_check(lab.pace.peak > speed - 0.1, "HUD speed in simulated m/s")
 
 
@@ -99,9 +90,9 @@ func _view() -> void:
 		lab.controls._look(Vector2(1.2, 0))
 		lab.look.step(lab.controls, rig, DT)
 	var edge: float = absf(lab.controls.angles.y)
-	_check(absf(edge - lab.look.travel_angle) < 0.01, "travel yaw limit")
+	_check(absf(edge - 144.0) < 0.01, "unrestricted yaw past 180")
 	lab.look.step(lab.controls, rig, DT)
-	_check(absf(lab.controls.angles.y) < edge, "travel pull")
+	_check(is_equal_approx(absf(lab.controls.angles.y), edge), "no free glide pull")
 	for sign_value in [-1, 1]:
 		lab.reset_room()
 		player.point = Vector2(60, 0)
@@ -122,6 +113,51 @@ func _view() -> void:
 		var released: Vector2 = a.velocity
 		lab._cut()
 		_check(released == a.velocity, "cut carries aimed velocity")
+
+
+func _tow() -> void:
+	var pace = lab.pace
+	for side in [-1, 1]:
+		for reel in [false, true]:
+			lab.reset_room()
+			player.point = Vector2(50, 36 * side)
+			player.velocity = Vector2(45, 0)
+			a.point = Vector2(50, 51 * side)
+			_aim(-90 * side)
+			lab._trigger(true)
+			if not reel:
+				lab._trigger(false)
+			_check(
+				is_equal_approx(pace.scale, pace.catch_scale) and pace.flash == 1,
+				"fast catch pulse"
+			)
+			for i in 240:
+				lab._physics_process(DT)
+				if i == 24:
+					_check(rig.line.tow_time < rig.tow_delay, "initial swing before tow")
+					_check(rig.line.sideways == 0, "view recenter cannot steer")
+				if i == 70:
+					_check(pace.scale > pace.catch_scale and pace.scale < 1, "eased recovery")
+			_check(pace.scale == 1 and rig.line != null, "full speed while attached")
+			var d: Vector2 = a.point - player.point
+			var f: Vector2 = player.velocity.normalized()
+			_check(absf(d.dot(f)) < 1.5 and f.cross(d) * side > 3, "on caught flank")
+			_check(absf((a.velocity - player.velocity).dot(f)) < 2, "matched forward speed")
+			var yaw := Vector2.RIGHT.rotated(-deg_to_rad(lab.controls.angles.y))
+			_check(absf(yaw.angle_to(d)) < deg_to_rad(40), "in view at neutral")
+			var v: Vector2 = a.velocity
+			lab._cut()
+			_check(a.velocity == v and pace.scale == 1, "release without impulse")
+	lab.reset_room()
+	player.velocity = Vector2(20, 0)
+	_aim(12)
+	lab._trigger(true)
+	_check(rig.line.target == 0 and pace.scale == 1, "20 m/s excludes catch pulse")
+	lab.reset_room()
+	player.velocity = Vector2(45, 0)
+	_aim(-32)
+	lab._trigger(true)
+	_check(rig.line.target == -1 and pace.scale == 1, "fixed catch stays at speed")
 
 
 func _throw() -> void:

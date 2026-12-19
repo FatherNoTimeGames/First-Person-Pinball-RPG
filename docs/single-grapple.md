@@ -2,7 +2,7 @@
 
 [Launch and tension](launch-controls.md) · [Hop](hop.md) · [Moving anchors](moving-anchors.md)
 
-**Confirmed** · LT and RT share one aimed grapple. During windup the first trigger controls tension and the second enables steering. During a moving catch the first squeeze owns the reel. If both overlap, release and press the second one again before it can reel. LB and RB pull to the sides of travel. Looking around preserves free glide direction. An aimed enemy catch now allows [steering under tension](handling.md).
+**Confirmed** · LT and RT share one aimed grapple. During windup the first trigger controls tension and the second enables steering. During a moving catch the first squeeze owns the reel. If both overlap, release and press the second one again before it can reel. LB and RB pull to the sides of travel. Unhooked, you can turn freely at any speed. During an aimed enemy catch the right stick [steers the enemy](handling.md) and the cable helps it settle alongside.
 
 ## Square arena
 
@@ -10,7 +10,7 @@ The original single-line controls and quick pulls felt good in play. Keep the si
 
 - The straight guide ramps up over 0.14 seconds to 36° per second at full deflection, with a ±30° limit. Center the stick to retain the selected angle. Only the component of cable force along the chosen heading accelerates the skates during launch.
 - The room is 200 × 200 m. Six red bumpers stay 5 m across and 3.2 m high. Four blue pillars are 5 m across. Four gold poles are one third that diameter. Both support types reach the 18 m ceiling. All three accept anchors, wrap the cable and block movement.
-- [Phase 3.1](handling.md) adds a second sight for visible lock points. LB/RB retain a 12° side assist.
+- [Lock-on](handling.md) uses a second sight for visible lock points. LB/RB retain a 12° side assist.
 - Reduce the powered push, reel speed and glide drag. Let a powered carve continue building speed past the former assist cutoff. Ordinary rebounds carry 90% of impact speed. Red bumpers alone send you off at 150% of impact speed. Each red bumper needs 0.20 seconds clear of contact to recharge. A faster repeat hit on that same bumper gets the ordinary rebound. This prevents an exactly aligned shot from multiplying speed indefinitely in a fraction of a second. Other bumpers stay armed.
 
 ## Run it

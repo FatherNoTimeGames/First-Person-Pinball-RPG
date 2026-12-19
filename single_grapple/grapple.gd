@@ -20,9 +20,16 @@ const SAMPLE_SECONDS := STEP * SAMPLE_TICKS
 @export_range(20, 200, 1) var player_mass_kg := 80.0
 @export_range(500, 10000, 50) var full_tension_n := 4800.0
 @export_group("Enemy handling")
-@export_range(0, 1, 0.01) var steering_strength := 0.38
-@export_range(2, 80, 1) var full_steer_angle := 32.0
+@export_range(0, 2, 0.01) var steering_strength := 0.9
+@export_range(0, 200, 1) var steer_acceleration := 84.0
 @export_range(1, 30, 1) var hook_slide_speed := 9.0
+@export_group("Side by side")
+@export_range(0.05, 2, 0.05) var tow_delay := 0.4
+@export_range(0.05, 1, 0.05) var tow_ramp := 0.12
+@export_range(0, 350, 1) var tow_acceleration := 225.0
+@export_range(2, 12, 0.5) var side_clearance := 5.0
+@export_range(0.5, 10, 0.5) var catch_up_rate := 3.5
+@export_range(0.5, 15, 0.5) var match_rate := 9.0
 @export_group("Launch")
 @export_range(0.2, 3, 0.05) var full_load_seconds := 1.65
 ## Time to bleed the full charge back to zero while retaining the hook.
@@ -53,6 +60,9 @@ class Cable:
 	var local_hit := Vector2.ZERO
 	var look := Vector2.INF
 	var sideways := 0.0
+	var tow_time := 0.0
+	var clock_ratio := 1.0
+	var flank := 0.0
 	var route := Route.new()
 	var mode := Mode.SWING
 	var reeling := false
@@ -72,6 +82,9 @@ class Cable:
 		other.local_hit = local_hit
 		other.look = look
 		other.sideways = sideways
+		other.tow_time = tow_time
+		other.flank = flank
+		other.clock_ratio = clock_ratio
 		other.route.copy_from(route)
 		other.mode = mode
 		other.reeling = reeling
@@ -229,9 +242,10 @@ func deployed_limit() -> float:
 	return max_anchor_distance + (line.payout if line != null else 0.0)
 
 
-func aim_enemy(angles: Vector2) -> void:
+func aim_enemy(angles: Vector2, manual := 0.0) -> void:
 	if line != null and line.target >= 0 and not launching() and not side_active():
 		line.look = angles
+		line.sideways = manual
 
 
 ## Slide the contact around the near face. Keep extension unchanged as the
@@ -246,7 +260,6 @@ func _slide(cable: Cable, body: Glide, dt: float) -> void:
 	var delta := target.point - body.point
 	var forward := delta.normalized()
 	var yaw := forward.angle_to(Vector2.RIGHT.rotated(-deg_to_rad(cable.look.y)))
-	cable.sideways = clampf(yaw / deg_to_rad(full_steer_angle), -1, 1)
 	var radius := target.body_radius
 	var distance := maxf(delta.length(), radius + 0.001)
 	var rim := acos(radius / distance) * 0.96
@@ -404,10 +417,14 @@ func _swing(cable: Cable, body: Glide, dt: float) -> void:
 		cable.rest = route.length
 		if not cable.reeling:
 			cable.tension = 0.0
+			cable.tow_time = 0.0
 			return
 	var winching := false
 	if cable.reeling:
-		var minimum := Vector2(route.fixed_span + minimum_radius, cable.anchor.y - height).length()
+		var radius := minimum_radius
+		if cable.target >= 0 and cable.mode == Mode.SWING and cable.tow_time >= tow_delay:
+			radius = maxf(radius, side_clearance - _pair(body).bodies[cable.target].body_radius)
+		var minimum := Vector2(route.fixed_span + radius, cable.anchor.y - height).length()
 		winching = route.length > minimum and reel_speed > 0.0
 		var power := clampf((reel_stall_load - cable.tension) / 0.35, 0.0, 1.0)
 		cable.rest = minf(cable.rest, maxf(minimum, cable.rest - reel_speed * power * dt))
@@ -427,21 +444,65 @@ func _swing(cable: Cable, body: Glide, dt: float) -> void:
 	var force := stiffness * (route.length - cable.rest) - damping * closing
 	force = maxf(force, effective_mass * reel_acceleration if winching else 0.0)
 	if cable.target >= 0:
-		# Equal and opposite steering impulses. Only a loaded, unobstructed line can steer.
-		var side := outward.orthogonal() * (cable.sideways * steering_strength)
-		if not route.bends.is_empty():
-			side = Vector2.ZERO
-		pair.bodies[cable.target].velocity += (
-			(outward + side) * (force * dt / pair.masses[cable.target])
-		)
-		body.velocity -= side * (force * dt / player_mass_kg)
+		var target := pair.bodies[cable.target]
+		target.velocity += outward * (force * dt / pair.masses[cable.target])
+		if route.bends.is_empty() and cable.mode == Mode.SWING:
+			_handle_enemy(cable, body, target, effective_mass, force, dt)
+		else:
+			cable.tow_time = 0.0
 	cable.tension = force / full_tension_n
 	var tangent := inward.normalized().orthogonal()
 	var speed := body.velocity.length()
 	var alignment := body.velocity.dot(tangent) / maxf(speed, 1.0)
 	var weight := minf(1.0, force / (player_mass_kg * 8.0))
+	if cable.target >= 0:
+		weight *= 1.0 - smoothstep(tow_delay, tow_delay + tow_ramp, cable.tow_time)
 	var assist := tangent * alignment * weight * inward.length() * arc_push
 	body.velocity += (inward * force / player_mass_kg + assist) * dt
+
+
+## Active cable motors share momentum. The forward motor cancels lag, while
+## braking sideways drift keeps the enemy on the caught side. Manual sweeps override matching.
+func _handle_enemy(
+	cable: Cable, body: Glide, target: Glide, kg: float, force: float, dt: float
+) -> void:
+	var mass := _pair(body).masses[cable.target]
+	var shared := (
+		(body.velocity * player_mass_kg + target.velocity * mass) / (player_mass_kg + mass)
+	)
+	var forward := shared.normalized()
+	var separation := target.point - body.point
+	if cable.flank == 0:
+		cable.flank = 1.0 if forward.cross(separation) >= 0 else -1.0
+	var steer := cable.sideways
+	var correction := Vector2.ZERO
+	if force > 0.0 or cable.tow_time >= tow_delay:
+		cable.tow_time += dt * cable.clock_ratio
+	else:
+		cable.tow_time = maxf(0.0, cable.tow_time - dt)
+	var blend := smoothstep(tow_delay, tow_delay + tow_ramp, cable.tow_time)
+	if blend > 0 and shared.length() > minimum_speed:
+		var side := -forward.orthogonal() * cable.flank
+		var lag := -separation.dot(forward)
+		var spread := separation.dot(side)
+		var closing := body.velocity - target.velocity
+		var spacing := maxf(0.0, side_clearance - spread)
+		var along := clampf(lag * catch_up_rate, -shared.length() * 0.6, shared.length() * 0.6)
+		var across := spacing * catch_up_rate
+		if cable.reeling and spread > side_clearance:
+			across = -minf(reel_speed, (spread - side_clearance) * catch_up_rate)
+		var desired := forward * along + side * across
+		correction = ((desired + closing) * match_rate).limit_length(tow_acceleration)
+		correction *= blend * (1.0 - absf(steer))
+	if force > 0 or blend > 0:
+		var right := -cable.route.inward.normalized().orthogonal()
+		var power := minf(
+			steer_acceleration, force / kg * steering_strength + steer_acceleration * blend
+		)
+		correction += right * steer * power
+	var impulse := correction * (kg * dt)
+	target.velocity += impulse / mass
+	body.velocity -= impulse / player_mass_kg
 
 
 func _acceleration(cable: Cable) -> Vector2:

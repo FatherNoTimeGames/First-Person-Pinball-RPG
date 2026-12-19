@@ -1,21 +1,30 @@
 extends Node
 ## Scale only simulated time. Input, camera response and tap/hold clocks use wall time.
-@export_group("Travel")
+signal accent(gold: bool)
+@export_group("Enemy catch")
 @export_range(1, 100, 1) var threshold := 20.0
-## Extra m/s at which we are halfway between full time and the lower limit.
-@export_range(1, 100, 1) var falloff := 25.0
-@export_range(0.05, 1, 0.01) var minimum_scale := 0.25
+@export_range(0.05, 1, 0.01) var catch_scale := 0.22
+@export_range(0.05, 2, 0.05) var hold_seconds := 0.35
+@export_range(0.05, 2, 0.05) var recovery_seconds := 0.55
 @export_group("Throw")
-@export_range(0.05, 1, 0.01) var throw_scale := 0.24
+@export_range(0.05, 1, 0.01) var throw_scale := 0.12
 @export_range(0.1, 4, 0.05) var horizon := 1.5
+var flash := 0.0
 var scale := 1.0
 var aligned := false
 var peak := 0.0
 var average := 0.0
+var _tracked
+var _remaining := 0.0
+var _cooldown := 0.0
 var _moving_time := 0.0
 
 
 func reset() -> void:
+	_tracked = null
+	_remaining = 0
+	_cooldown = 0
+	flash = 0
 	scale = 1.0
 	aligned = false
 	peak = 0.0
@@ -31,13 +40,34 @@ func record(speed: float, dt: float) -> void:
 	average += (speed - average) * dt / _moving_time
 
 
-func travel_scale(speed: float) -> float:
-	return minimum_scale + (1.0 - minimum_scale) / (1.0 + maxf(0, speed - threshold) / falloff)
-
-
-func refresh(rig) -> void:
-	aligned = rig.swinging() and rig.line.target >= 0 and _on_course(rig)
-	scale = travel_scale(rig.motion.velocity.length())
+func refresh(rig, real_dt := 0.0) -> void:
+	flash = maxf(0, flash - real_dt * 3.0)
+	_cooldown = maxf(0, _cooldown - real_dt)
+	var catching: bool = rig.swinging() and not rig.side_active() and rig.line.target >= 0
+	if not catching:
+		_tracked = null
+		_remaining = 0
+		aligned = false
+		scale = 1.0
+		flash = 0.0
+		return
+	var fresh: bool = _tracked != rig.line
+	if fresh:
+		_tracked = rig.line
+		_remaining = (
+			hold_seconds + recovery_seconds if rig.motion.velocity.length() > threshold else 0.0
+		)
+		_cooldown = 0
+	else:
+		_remaining = maxf(0, _remaining - real_dt)
+	var previous := aligned
+	aligned = _on_course(rig)
+	if (aligned and not previous and _cooldown <= 0) or (fresh and _remaining > 0):
+		flash = 1
+		accent.emit(aligned)
+		if aligned:
+			_cooldown = 0.35
+	scale = lerpf(1.0, catch_scale, smoothstep(0, recovery_seconds, _remaining))
 	if aligned:
 		scale = minf(scale, throw_scale)
 

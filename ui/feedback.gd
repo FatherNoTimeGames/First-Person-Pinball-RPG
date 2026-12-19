@@ -6,6 +6,8 @@ var sounds := {}
 
 
 func _ready() -> void:
+	_cache("catch", 740, 72, 0.42)
+	_cache("aligned", 920, 1850, 0.28)
 	_cache("rt", 560, 945, 0.09)
 	_cache("right_full", 935, 1240, 0.16)
 	_cache("drop", 390, 165, 0.10)
@@ -62,3 +64,7 @@ func hop() -> void:
 
 func land() -> void:
 	sounds.land.play()
+
+
+func slowdown(gold: bool) -> void:
+	sounds["aligned" if gold else "catch"].play()
