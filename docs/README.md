@@ -1,7 +1,7 @@
 # HyperTension · Guide
 
 - [Project status](status.md) tracks decisions, the current test, open questions and audits.
-- [Play and update](../README.md) covers the current patch and prior downloads.
+- [Play and update](../README.md) links to the Windows playtest, full project, merge update and earlier downloads.
 - [First playtest](tutorial.md) covers Phase 3.4 training, retry controls and Windows export.
 - [Towing while carving](handling.md) covers Phase 3.3, throw timing, camera controls and speed tracking.
 - [Moving anchors](moving-anchors.md) covers the Phase 3 comparison and mass settings.

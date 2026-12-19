@@ -4,11 +4,20 @@
 
 Skate through a 200 × 200 m arena in first person. Charge one grapple, hop in any direction and feel the difference between towing a light enemy and carving around a heavy one.
 
+## Download HyperTension 3.4
+
+| Download | How to use it |
+| --- | --- |
+| [Windows x64 playtest](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/releases/download/v3.4/HyperTension-3.4-Windows-x64.zip) | Extract the ZIP and open **HyperTension.exe**. No Godot installation needed. A controller is recommended. |
+| [Full Godot project](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/releases/download/v3.4/HyperTension-3.4.zip) | Extract to a new folder. Import **project.godot** in Godot 4.8 and press **Play Project**. All changes through 3.4 are included. |
+
+Share the [3.4 release page](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/releases/tag/v3.4) with testers. For an existing 3.3 project, use the [smaller update](#update-an-existing-project).
+
 ## First playtest
 
 The [in-game tutorial](docs/tutorial.md) starts on first play. Aim down at the cyan floor marker, hold **RT** or **right mouse**, then press **A** or **Space**. Use **Y** or **R** to retry without losing completed steps. Use **Menu/Start** or **T** to skip or replay. There is no score or damage.
 
-## Play in Godot 4.8
+## Update an existing project
 
 **[HyperTension-3.4-update.zip](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/raw/refs/heads/main/updates/HyperTension-3.4-update.zip)** · Merge over **3.3**. Close Godot and back up any custom changes to the main scene, scripts or export presets. Extract beside `project.godot`, replace matching files and reopen the project. The update includes the tutorial and a Windows export preset. It leaves the project settings and arena tuning unchanged.
 

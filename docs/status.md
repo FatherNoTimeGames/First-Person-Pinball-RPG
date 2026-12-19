@@ -12,6 +12,8 @@
 
 **Phase 3.4** · The [first-play guide](tutorial.md) teaches the controls in the usual arena. A standalone Windows x64 build lets a new player try it without the editor.
 
+**Published** · The [3.4 release](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/releases/tag/v3.4) contains the complete Godot project and standalone Windows x64 ZIP from [fbf4976](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/commit/fbf49762b180cd2f3c86a38976e0c9b4604ecdfc). The [download guide](../README.md#download-hypertension-34) also links the separate 3.3 to 3.4 update. The full project passed 615 automated checks after fresh extraction.
+
 **Provisional** · Camera resistance during active enemy reeling, movement priority during a side pull, and the balance between the two pulls need controller feedback.
 
 **Next task** · Watch a new player try the tutorial unaided on Windows. Check launch clarity and which movement feels intuitive. Then return to the 3.3 comparison. Catch LIGHT at speed, immediately carve around a bumper, then try the same with HEAVY. Check whether you can still set up a throw. Compare both with ordinary movement before expanding the [roadmap](roadmap.md).
@@ -26,4 +28,4 @@
 
 The last full review covered [1dc4262](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/commit/1dc4262b6c3c0d5e1981cfc9f219a5ace87151c0) at the Phase 3 milestone, 4 commits after [3799ddf](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/commit/3799ddf4734428610b2c1926aab9365e4bde4312). The review covered local documentation links, resource paths, UIDs, both ZIP install paths, the archived tree and rendered HUD states. Godot 4.8 passed 361 control and movement checks plus 78 moving-anchor checks on a fresh extraction and on an updated 2.4 install. In a separate 42,000-tick stress run, the passive bodies stayed finite through 330 moving catches.
 
-The 3.4 export fix is the tenth commit since the audit. Count with `git rev-list --count 1dc4262..HEAD`. Review affected docs and dependencies with each change. Repeat the full review every 20 commits or at the next major milestone, whichever comes first.
+The 3.4 release links are the eleventh commit on main since the audit. Count with `git rev-list --count 1dc4262..HEAD`. Review affected docs and dependencies with each change. Repeat the full review every 20 commits or at the next major milestone, whichever comes first.
