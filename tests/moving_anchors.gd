@@ -32,7 +32,11 @@ func _run() -> void:
 	pair = lab.targets.live
 	_sight_lines()
 	_launch()
+	# Compare the original half-second of simulation independently of the catch effect.
+	var scale: float = lab.pace.catch_scale
+	lab.pace.catch_scale = 1.0
 	_compare()
+	lab.pace.catch_scale = scale
 	_contact()
 	_routing()
 	_limits()
@@ -152,8 +156,7 @@ func _crossing(i: int, reel: bool) -> void:
 	pair.bodies[i].point = Vector2(92, 20)
 	_aim(pair.bodies[i].point)
 	lab._trigger(true)
-	if not reel:
-		lab._trigger(false)
+	lab._reel_enemy(reel)
 
 
 func _compare() -> void:
@@ -163,7 +166,7 @@ func _compare() -> void:
 		_crossing(i, false)
 		var target = pair.bodies[i]
 		var start: Vector2 = target.point
-		var contact: Vector2 = PlaneXZ.project(rig.line.anchor) - target.point
+		var contact: Vector2 = PlaneXZ.project(rig.enemy_line.anchor) - target.point
 		var preview: Dictionary = rig.preview()
 		_check(target.point == start and target.at_rest(), "preview never pushes the live enemy")
 		_step(4)
@@ -174,12 +177,12 @@ func _compare() -> void:
 		_check(
 			(
 				(
-					(PlaneXZ.project(rig.line.anchor) - target.point).distance_to(
-						rig.line.local_hit
+					(PlaneXZ.project(rig.enemy_line.anchor) - target.point).distance_to(
+						rig.enemy_line.local_hit
 					)
 					< 0.001
 				)
-				and absf(rig.line.local_hit.length() - contact.length()) < 0.001
+				and absf(rig.enemy_line.local_hit.length() - contact.length()) < 0.001
 			),
 			"sliding hit follows the target rim"
 		)
@@ -190,24 +193,28 @@ func _compare() -> void:
 		var distance: float = target.point.distance_to(g.point)
 		var old: Vector2 = g.velocity
 		var towed: Vector2 = target.velocity
-		lab._cut()
+		rig.drop_enemy()
 		_check(g.velocity == old and target.velocity == towed, "cut preserves both velocities")
 		_step(12)
 		_check(target.point.distance_to(start) > drift[i], "coasting after cut")
 		_crossing(i, true)
 		_step(60)
 		_check(target.point.distance_to(g.point) < distance - 1, "reeling closes relative distance")
-		lab._trigger(false)
-		_check(rig.line.target == i and not rig.line.reeling, "release pauses winch on target")
+		lab._reel_enemy(false)
+		_check(
+			rig.enemy_line.target == i and not rig.enemy_line.reeling,
+			"release pauses winch on target"
+		)
 		_aim(Vector2(0, 0))
-		lab._trigger(true)
-		_check(rig.line.target == i and rig.line.reeling, "resume without retargeting")
+		lab._reel_enemy(true)
+		_check(rig.enemy_line.target == i and rig.enemy_line.reeling, "resume without retargeting")
 		_reset()
 		g.point = Vector2(60, 0)
 		g.velocity = Vector2(20, 0)
 		target.point = Vector2(45, 0)
 		_aim(target.point)
 		lab._trigger(true)
+		lab._reel_enemy(true)
 		_step(60)
 		_check(target.velocity.x > 0 and target.point.x > 45, "enemy towed forward")
 		if i == 0:
@@ -226,21 +233,21 @@ func _compare() -> void:
 	g.velocity = Vector2(0, 15)
 	_step(10)
 	_check(
-		pair.bodies[0].at_rest() and is_zero_approx(rig.line.tension),
+		pair.bodies[0].at_rest() and is_zero_approx(rig.enemy_line.tension),
 		"no push from closing slack line"
 	)
-	lab._trigger(true)
+	lab._reel_enemy(true)
 	_step(1)
 	_check(pair.bodies[0].velocity.y < 0, "immediate reel takes up slack")
 	_crossing(0, false)
 	g.velocity = Vector2(0, -15)
-	rig.line.rest += 2
-	rig._swing(rig.line, g, rig.STEP)
+	rig.enemy_line.rest += 2
+	rig._swing(rig.enemy_line, g, rig.STEP)
 	_check(
 		pair.bodies[0].at_rest() and g.velocity == Vector2(0, -15), "slack cannot pull either body"
 	)
 	var before: Vector2 = g.velocity * rig.player_mass_kg
-	rig._swing(rig.line, g, rig.STEP)
+	rig._swing(rig.enemy_line, g, rig.STEP)
 	var after: Vector2 = g.velocity * rig.player_mass_kg + pair.bodies[0].velocity * pair.masses[0]
 	_check(before.distance_to(after) < 0.001, "equal opposite radial impulses")
 
@@ -338,16 +345,17 @@ func _routing() -> void:
 	g.velocity = Vector2(2, 0)
 	target.point = Vector2(14, 13)
 	rig.catch_at(Vector3(13, 1.65, -15))
-	rig.line.reeling = true
+	rig.enemy_line.reeling = true
 	var preview: Dictionary = rig.preview()
 	_step(4)
 	_check(
-		rig.line.route.bends.size() == 1 and target.velocity.length() > 0,
+		rig.enemy_line.route.bends.size() == 1 and target.velocity.length() > 0,
 		"routed cable moves target"
 	)
 	_check(preview.points[1].distance_to(g.point) < 0.001, "moving wrap preview matches live")
 	_check(
-		absf(rig.line.route.at_anchor(rig.line.anchor).y) > 0.1, "target pulls toward first tangent"
+		absf(rig.enemy_line.route.at_anchor(rig.enemy_line.anchor).y) > 0.1,
+		"target pulls toward first tangent"
 	)
 
 
@@ -360,16 +368,16 @@ func _limits() -> void:
 	_aim(target.point)
 	lab._trigger(true)
 	lab._trigger(false)
-	_check(rig.line.target == 0, "near-limit catch")
+	_check(rig.enemy_line.target == 0, "near-limit catch")
 	target.point.x += 3
 	var old: Vector2 = g.velocity
 	rig.advance(0, 0)
-	_check(rig.line == null and old == g.velocity, "out-of-range target cuts cleanly")
+	_check(rig.enemy_line == null and old == g.velocity, "out-of-range target cuts cleanly")
 	_crossing(1, false)
 	lab._hop(Vector2.LEFT)
 	_step(8)
 	_check(
-		g.hopping() and rig.line.target == 1 and rig.line.payout > 0,
+		g.hopping() and rig.enemy_line.target == 1 and rig.enemy_line.payout > 0,
 		"hop pays out on a moving anchor"
 	)
 	_reset()

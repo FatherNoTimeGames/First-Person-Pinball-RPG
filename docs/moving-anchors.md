@@ -7,7 +7,7 @@
 ## Try the same approach twice
 
 1. From the starting point, aim straight down the center lane at the floor roughly 15 m ahead. Load a full launch and press **A**. Keep the stick centered.
-2. Look left while gliding. Catch **LIGHT** as you pass. Release the trigger to stay on the cable. Watch how far the green body follows. Press again to reel it closer, then cut with **B**.
+2. Look left while gliding. Tap **RT** on **LIGHT** as you pass. Watch how far the green body follows. Hold **LT** to reel it closer, then drop it with **X**.
 3. Reset with **Y** and repeat to the right with **HEAVY**. Look for a stronger bend and less movement from the purple body. Try both passes with and without reeling. A direct shot into a body from rest also works as a launch.
 4. To rule out layout bias, open [targets.tscn](../enemies/targets.tscn), enable **Swap Sides** on the root, save and run the project. Repeat from the same side.
 
@@ -22,7 +22,7 @@
 | [Grapple](../single_grapple/grapple.gd) | Player 80 kg. Shared tension, reel and carve settings apply to both catches. |
 | [Instruments](../single_grapple/instruments.gd) | Swing preview refreshes at 20 Hz by default. Reel and hop transitions refresh it immediately. |
 
-**How it works** · A direct hit stores a local point on the moving body. [Phase 3.1](handling.md) now lets that point slide with aim. The cable pulls along the route at each end. Damping uses the speed at which the ends approach one another. Passive take-up removes slack without applying force. The winch engages immediately. A loaded launch transfers momentum to the target as the charge releases. The selected launch line remains straight. [Cable routing](../player/cable_route.gd) updates contacts from either end.
+**How it works** · A direct hit stores a local point on the moving body. [Phase 3.3](handling.md) lets that point slide with aim while reeling the enemy. The cable pulls along the route at each end. Damping uses the speed at which the ends approach one another. Passive take-up removes slack without applying force. The winch engages immediately. A loaded launch transfers momentum to the target as the charge releases. The selected launch line remains straight. [Cable routing](../player/cable_route.gd) updates contacts from either end.
 
 [Pair physics](../enemies/pair.gd) uses separate live and predicted bodies. The long green glide guide estimates moving contacts up to the next target rebound and updates as the room changes. The purple swing guide reuses the near future of the current path for a few frames. Very fast impacts and crowded contacts need hands-on review.
 
@@ -30,7 +30,7 @@
 
 ## Light-enemy throw experiment
 
-The following records the Phase 3 baseline. See [Phase 3.1](handling.md) for the subsequent trial.
+The following records the Phase 3 baseline. See [towing while carving](handling.md) for the latest controls. B in the original test corresponds to X for a moving enemy today.
 
 **Playtest question** · Can the player use the light body as a projectile against the heavy body at current speeds?
 

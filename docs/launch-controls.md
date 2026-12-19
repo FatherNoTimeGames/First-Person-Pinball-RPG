@@ -2,6 +2,8 @@
 
 **Status** · Implemented in the combined Phase 2.5 and 3 build. Controller feel remains under review.
 
+**Phase 3.3** · If you stop with an [enemy in tow](handling.md), use RT to start a new windup. LT temporarily steers the launch, and the tow resumes after the powered pull. X can still drop the enemy. The table below covers a fresh launch.
+
 **Playtest feedback (2026-12-18)** · The directional hop and other 2.4 changes feel good. The L3 hop gesture during launch preparation is awkward.
 
 **Confirmed arena** · The room is now 200 × 200 m with an 18 m ceiling. The first pair of red bumpers stays in place and the later pairs spread into the larger room. Standard grapple reach stays 56 m. Check anchor spacing and tablet performance in play.

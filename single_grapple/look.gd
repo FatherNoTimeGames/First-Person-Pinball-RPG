@@ -30,11 +30,18 @@ func _difference(a: float, b: float) -> float:
 
 func step(input, rig, dt: float) -> void:
 	var speed: float = rig.motion.velocity.length()
-	var attached: bool = rig.line != null
-	var enemy: bool = attached and rig.line.target >= 0
+	var focus = rig.line
+	if (
+		rig.enemy_line != null
+		and rig.enemy_line.reeling
+		and not rig.charging()
+		and not rig.launching()
+	):
+		focus = rig.enemy_line
+	var enemy: bool = focus != null and focus.target >= 0
 	var before: Vector2 = input.angles
 	input.step(dt)
-	if not attached:
+	if focus == null:
 		reset()
 		return
 	if enemy:
@@ -46,7 +53,7 @@ func step(input, rig, dt: float) -> void:
 	else:
 		steer = 0.0
 	var heading: Vector2 = rig.motion.velocity.normalized()
-	var anchor: Vector2 = rig.line.route.inward.normalized()
+	var anchor: Vector2 = focus.route.inward.normalized()
 	var bias := enemy_bias if enemy else tether_bias
 	heading = heading.lerp(anchor, bias) if speed >= 0.1 else anchor
 	var target_limit := enemy_angle if enemy else tether_angle

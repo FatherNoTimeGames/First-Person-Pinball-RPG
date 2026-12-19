@@ -1,10 +1,42 @@
-# Phase 3.2 · Side-by-side throws
+# Phase 3.3 · Towing while carving
+
+**Question** · Can an unexpected enemy catch leave the next bumper turn intact, while a deliberate throw still feels possible? Keep this setup if you can repeat both actions at normal skating speed without stopping to sort out the controls.
+
+**Confirmed** · Bumper pulls and free movement were the strongest part of play. The 3.2 enemy catch took over the only grapple and the camera. An aimed moving catch now transfers to LT automatically. You can move immediately or drop the enemy with X. [Control reference](single-grapple.md).
+
+## Try it
+
+1. Pass LIGHT at **10 m/s or faster** and tap **RT**. A cyan flash and falling tone mark the catch. The enemy cable is **magenta** in first person and on the map. Let LIGHT follow without holding either trigger and look ahead.
+2. Aim at a red bumper and squeeze **RT** again. The **amber** movement line can reel while LIGHT stays attached. Try **B** to cut just that line. Try a tap and a hold on **LB/RB**. Repeat the route with HEAVY.
+3. Hold **LT** to reel the enemy. Sweep the right stick to shift the hook and steer its velocity. Release LT to pause the reel and aim independently. The dashed guide shows the enemy’s initial release direction. Purple shows the predicted player arc under both pulls. Green shows free glide if all lines are cut.
+4. When the enemy marker turns gold and **ON TARGET** appears, press **X** to release the enemy. Your movement cable stays connected. The gold cue predicts a collision. You still decide when to throw.
+5. Compare **MAX** and **AVG** in m/s. They use moving simulation time, excluding idle time, previews and extra hop displacement. Restart with Y, R or the top-left touch panel.
+
+## Provisional behavior and tuning
+
+| System | Trial behavior |
+| --- | --- |
+| [Controls](../single_grapple/controls.gd) | A held RT needs to cross its release threshold before another shot. During a tow, RT aims through enemies at scenery so a second enemy cannot take over. A bumper pull can replace the amber line during a tow. Releasing that bumper ends its pull. |
+| [Grapple](../single_grapple/grapple.gd) | Both cables share one physics step. Each has its own routed length, wrap contacts and hop payout. Each breaks independently at its limit. The normal limit is 56 m. Both apply force, so an opposing heavy load can win a turn without disabling the movement winch. [Mass settings](moving-anchors.md). |
+| [Look](../single_grapple/look.gd) | Passive towing alone permits free look. A movement line retains its usual gentle pull. During active LT reeling the enemy gets priority with a 44° half-angle, 68°/s pull, 72% sensitivity and a 95°/s cap. Automatic recentering never supplies a steering command. |
+| [Pace](../single_grapple/pace.gd) | Catch threshold 10 m/s inclusive. Catch scale 0.22× for 0.35 real seconds with 0.55 s recovery. A predicted throw within 1.5 simulated seconds uses 0.12× even below the threshold. X ends the effect. Ordinary skating and fixed catches stay at normal speed. |
+| [Aim](../single_grapple/lab.gd) | Cyan sight for an available lock. Margins stay 1.5° for bumpers and 3° for available enemies. A caught enemy’s hook turns gold during predicted contact. The tether stays magenta. |
+
+**Scripted checks in Godot 4.8** · In the [opposing pull test](../tests/handoff.gd), the player starts at 20 m/s, catches a target 15 m behind, then reels both the enemy and the floor ahead. With catch slowdown disabled for equal simulation time, LIGHT leaves 18.11 m/s forward after half a second. HEAVY briefly reverses the player and leaves 2.07 m/s forward at half a second. Both motors remain active. In a separate replay with normal slowdown and catch speed set to 45 m/s, X on the gold cue sends LIGHT into HEAVY about 0.53 s later.
+
+**Known limits** · The gold cue estimates contact up to the first obstruction. It assumes the player coasts, so a continued RT carve, a hop or a later rebound can change the outcome. The route test uses scripted aim. Controller feel and tablet performance still need a hands-on pass.
+
+---
+
+## Phase 3.2 history
+
+The following records the previous controls and test results. Use the controls above for 3.3.
 
 **Question** · Can you keep LIGHT in view, steer it in either direction and deliberately cut into HEAVY from different approaches? Test with a controller before adding attacks.
 
 **Confirmed for this pass** · Unhooked travel has unrestricted horizontal look and normal time. A sustained aimed catch helps the enemy travel beside you so you can read its path. The player chooses when to release. All values below are **provisional**.
 
-## Try it
+### Try it
 
 1. Pass LIGHT at more than 20 m/s. Look at it and squeeze LT or RT. A cyan edge pulse, descending tone and **CATCH** mark the slowdown. Let go to pause reeling. The hook stays attached.
 2. Center the right stick and let the cable bring LIGHT alongside. Repeat while holding the trigger for tighter spacing. Try HEAVY to feel more of the speed change yourself.
@@ -12,7 +44,7 @@
 4. A higher tone, gold marker and **ON TARGET** indicate that a cut now predicts enemy contact. Press **B** to release both bodies with their current velocities and restore normal time. If the alignment goes away, try another sweep. No automatic hit or damage is applied.
 5. Compare MAX and AVG in m/s. They use moving simulation time, excluding idle time, launch previews and positional hop displacement. Y, R or the top-left touch panel resets the run.
 
-## Current Inspector settings
+### Phase 3.2 Inspector settings
 
 | Node | Starting point |
 | --- | --- |

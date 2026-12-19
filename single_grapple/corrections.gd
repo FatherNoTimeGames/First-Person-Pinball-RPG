@@ -34,11 +34,20 @@ func _catch(reach: float) -> bool:
 	var origin := PlaneXZ.world_at(motion.point, rig.height)
 	var direction := PlaneXZ.world_at(_right() * side * reach, -rig.height).normalized()
 	var limit := minf(rig.max_anchor_distance, Vector2(reach, rig.height).length())
+	if rig.enemy_line != null:
+		return rig.catch_at(room.hit(origin, direction, side_assist_degrees, limit), true)
 	return rig.catch_at(rig.pick(room, origin, direction, side_assist_degrees, limit), true)
 
 
 func pull(request: int, down: bool) -> void:
 	if down:
+		if (
+			rig.enemy_line != null
+			and rig.swinging()
+			and not rig.side_active()
+			and motion.velocity.length() >= minimum_speed
+		):
+			rig.cut()
 		if side == 0 and rig.line == null and motion.velocity.length() >= minimum_speed:
 			reset()
 			side = request

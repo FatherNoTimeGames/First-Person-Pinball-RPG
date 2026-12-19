@@ -2,7 +2,7 @@ extends Node
 ## Scale only simulated time. Input, camera response and tap/hold clocks use wall time.
 signal accent(gold: bool)
 @export_group("Enemy catch")
-@export_range(1, 100, 1) var threshold := 20.0
+@export_range(1, 100, 1) var threshold := 10.0
 @export_range(0.05, 1, 0.01) var catch_scale := 0.22
 @export_range(0.05, 2, 0.05) var hold_seconds := 0.35
 @export_range(0.05, 2, 0.05) var recovery_seconds := 0.55
@@ -43,7 +43,7 @@ func record(speed: float, dt: float) -> void:
 func refresh(rig, real_dt := 0.0) -> void:
 	flash = maxf(0, flash - real_dt * 3.0)
 	_cooldown = maxf(0, _cooldown - real_dt)
-	var catching: bool = rig.swinging() and not rig.side_active() and rig.line.target >= 0
+	var catching: bool = rig.enemy_line != null
 	if not catching:
 		_tracked = null
 		_remaining = 0
@@ -51,11 +51,11 @@ func refresh(rig, real_dt := 0.0) -> void:
 		scale = 1.0
 		flash = 0.0
 		return
-	var fresh: bool = _tracked != rig.line
+	var fresh: bool = _tracked != rig.enemy_line
 	if fresh:
-		_tracked = rig.line
+		_tracked = rig.enemy_line
 		_remaining = (
-			hold_seconds + recovery_seconds if rig.motion.velocity.length() > threshold else 0.0
+			hold_seconds + recovery_seconds if rig.motion.velocity.length() >= threshold else 0.0
 		)
 		_cooldown = 0
 	else:
@@ -76,8 +76,8 @@ func refresh(rig, real_dt := 0.0) -> void:
 ## Sample drag, then solve the relative sweep inside each interval to avoid tunneling.
 func _on_course(rig) -> bool:
 	var pair = rig.targets.live
-	var a = pair.bodies[rig.line.target]
-	var b = pair.bodies[1 - rig.line.target]
+	var a = pair.bodies[rig.enemy_line.target]
+	var b = pair.bodies[1 - rig.enemy_line.target]
 	if a.at_rest() or a.velocity.dot(b.point - a.point) <= 0:
 		return false
 	var actors := [a, b, rig.motion]

@@ -1,7 +1,8 @@
 extends Node
-## One cable. Live motion and both previews use the same routed force and collision steps.
+## Movement and enemy cables share one physics step, both live and in prediction.
 signal latched
 signal dropped
+signal enemy_dropped
 signal loaded
 signal launched
 
@@ -11,6 +12,8 @@ const Pair = preload("res://enemies/pair.gd")
 const Route = preload("res://player/cable_route.gd")
 const PlaneXZ = preload("res://player/floor_plane.gd")
 const Glide = preload("res://player/glide.gd")
+const CUT_MOVE := 1
+const CUT_ENEMY := 2
 const STEP := 1.0 / 240.0
 const SAMPLE_TICKS := 8
 const SAMPLE_SECONDS := STEP * SAMPLE_TICKS
@@ -98,6 +101,7 @@ class Cable:
 
 
 var line: Cable
+var enemy_line: Cable
 var height: float
 var motion: Glide
 var targets: Targets
@@ -174,7 +178,17 @@ func cut() -> void:
 		dropped.emit()
 
 
+func drop_enemy() -> void:
+	if enemy_line != null:
+		enemy_line = null
+		enemy_dropped.emit()
+
+
 func interrupt() -> void:
+	if enemy_line != null:
+		enemy_line.reeling = false
+		enemy_line.look = Vector2.INF
+		enemy_line.sideways = 0
 	if charging() or side_active():
 		cut()
 	elif line != null:
@@ -186,14 +200,17 @@ func catch_at(anchor: Vector3, side := false) -> bool:
 		return false
 	var cable := Cable.new()
 	cable.anchor = anchor
-	cable.target = targets.live.surface_id(anchor)
+	cable.target = targets.live.surface_id(anchor) if enemy_line == null else -1
 	if cable.target >= 0:
 		cable.local_hit = PlaneXZ.project(anchor) - targets.live.bodies[cable.target].point
 	cable.mode = Mode.SIDE if side else Mode.SWING
 	if not _route(cable, motion):
 		return false
 	cable.rest = cable.route.length
-	line = cable
+	if cable.target >= 0 and not side and not motion.at_rest():
+		enemy_line = cable
+	else:
+		line = cable
 	latched.emit()
 	return true
 
@@ -201,8 +218,9 @@ func catch_at(anchor: Vector3, side := false) -> bool:
 func press(anchor: Vector3) -> void:
 	if launching() or side_active():
 		return
-	if line == null and not catch_at(anchor):
-		return
+	if line == null:
+		if not catch_at(anchor) or line == null:
+			return
 	if charging():
 		line.loading = true
 	elif motion.at_rest():
@@ -243,9 +261,12 @@ func deployed_limit() -> float:
 
 
 func aim_enemy(angles: Vector2, manual := 0.0) -> void:
-	if line != null and line.target >= 0 and not launching() and not side_active():
+	if enemy_line != null:
+		var steering := enemy_line.reeling and not charging() and not launching()
+		enemy_line.look = angles if steering else Vector2.INF
+		enemy_line.sideways = manual if steering else 0.0
+	elif charging() and line.target >= 0:
 		line.look = angles
-		line.sideways = manual
 
 
 ## Slide the contact around the near face. Keep extension unchanged as the
@@ -302,10 +323,9 @@ func _route(cable: Cable, body: Glide, hop_step := false) -> bool:
 	return cable.route.length <= max_anchor_distance + cable.payout
 
 
-func _hop(cable: Cable, body: Glide, dt: float) -> void:
-	if not body.hopping():
+func _pay_out(cable: Cable, body: Glide) -> void:
+	if cable == null:
 		return
-	body.step_hop(dt)
 	_route(cable, body, true)
 	if cable.mode != Mode.LAUNCH:
 		cable.rest = minf(cable.rest, cable.route.length)
@@ -354,18 +374,20 @@ func _adjust_heading(delta: float, lean: float) -> void:
 
 
 func advance(delta: float, lean: float) -> void:
-	if line == null:
-		_free_step(motion, delta)
-		return
-	if not _route(line, motion):
+	if line != null and not _route(line, motion):
 		cut()
-		_free_step(motion, delta)
-		return
+	if enemy_line != null and not _route(enemy_line, motion):
+		drop_enemy()
 	if charging():
 		_slide(line, motion, delta)
 		var before := motion.point
-		_hop(line, motion, delta)
+		if motion.hopping():
+			motion.step_hop(delta)
+			_pay_out(line, motion)
+			_pay_out(enemy_line, motion)
 		targets.live.step(motion, before, player_mass_kg, delta, true)
+		if enemy_line != null and not _route(enemy_line, motion):
+			drop_enemy()
 		if not _route(line, motion):
 			cut()
 			return
@@ -381,32 +403,51 @@ func advance(delta: float, lean: float) -> void:
 		return
 	var remaining := delta
 	while remaining > 0.0000001:
-		var dt := minf(remaining, STEP)
-		remaining -= dt
-		if not _tick(line, motion, dt):
-			cut()
+		if line == null and enemy_line == null:
 			_free_step(motion, remaining)
 			return
+		var dt := minf(remaining, STEP)
+		remaining -= dt
+		var cuts := _tick(line, enemy_line, motion, dt)
+		if cuts & CUT_MOVE:
+			cut()
+		if cuts & CUT_ENEMY:
+			drop_enemy()
 
 
-func _tick(cable: Cable, body: Glide, dt: float) -> bool:
+# Apply both pulls before stepping the skater, the hop and the enemy pair once.
+func _tick(cable: Cable, tow: Cable, body: Glide, dt: float) -> int:
 	var before := body.point
-	_hop(cable, body, dt)
-	var powered := cable.mode == Mode.LAUNCH
-	var attached := true
+	if body.hopping():
+		body.step_hop(dt)
+		_pay_out(cable, body)
+		_pay_out(tow, body)
+	var powered := cable != null and cable.mode == Mode.LAUNCH
+	var cuts := 0
 	if powered:
-		attached = _pull(cable, body, dt)
+		if not _pull(cable, body, dt):
+			cuts |= CUT_MOVE
 	else:
-		_slide(cable, body, dt)
-		if not body.at_rest() or cable.target >= 0:
+		if cable != null and (not body.at_rest() or cable.target >= 0):
 			_swing(cable, body, dt)
+		if tow != null:
+			_slide(tow, body, dt)
+			_swing(tow, body, dt)
 		body.step(dt)
 	var hit := _pair(body).step(body, before, player_mass_kg, dt)
-	if not powered or cable.target >= 0:
-		attached = _route(cable, body) and attached
-	if not powered:
+	if cable != null:
+		if (powered and hit) or not _finish_route(cable, body):
+			cuts |= CUT_MOVE
+	if tow != null and not _finish_route(tow, body):
+		cuts |= CUT_ENEMY
+	return cuts
+
+
+func _finish_route(cable: Cable, body: Glide) -> bool:
+	var valid := _route(cable, body)
+	if cable.mode != Mode.LAUNCH:
 		cable.rest = minf(cable.rest, cable.route.length)
-	return attached and not (powered and hit)
+	return valid
 
 
 func _swing(cable: Cable, body: Glide, dt: float) -> void:
@@ -544,21 +585,32 @@ func _pull(cable: Cable, body: Glide, dt: float) -> bool:
 
 func preview() -> Dictionary:
 	var points := PackedVector2Array([motion.point])
-	if line == null:
+	if line == null and enemy_line == null:
 		return {"points": points, "speed": motion.velocity.length()}
-	var cable := line.copy()
+	var cable := line.copy() if line != null else null
+	var tow := enemy_line.copy() if enemy_line != null else null
 	_prepare_probe()
-	_route(cable, _probe)
+	if cable != null:
+		_route(cable, _probe)
+	if tow != null:
+		_route(tow, _probe)
 	if charging():
 		_begin_pull(cable)
-	var powered := cable.mode == Mode.LAUNCH
+	var powered := cable != null and cable.mode == Mode.LAUNCH
 	var ticks := ceili((2.0 if powered else preview_seconds) / STEP)
 	for i in ticks:
-		var attached := _tick(cable, _probe, STEP)
+		var cuts := _tick(cable, tow, _probe, STEP)
+		if cuts & CUT_MOVE:
+			cable = null
+		if cuts & CUT_ENEMY:
+			tow = null
 		if _hit.is_finite():
 			points.append(_hit)
 			break
-		if not attached or (_probe.at_rest() and not _probe.hopping()):
+		if (
+			(cable == null and (powered or tow == null))
+			or (_probe.at_rest() and not _probe.hopping())
+		):
 			points.append(_probe.point)
 			break
 		if (i + 1) % SAMPLE_TICKS == 0:

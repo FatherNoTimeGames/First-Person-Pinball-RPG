@@ -29,6 +29,9 @@ func _ready() -> void:
 	corrections.rig = sling
 	corrections.room = chamber
 	controls.trigger.connect(_trigger)
+	controls.enemy_reel.connect(_reel_enemy)
+	controls.drop_requested.connect(sling.drop_enemy)
+	sling.enemy_dropped.connect(_enemy_dropped)
 	controls.launch_requested.connect(sling.launch)
 	sling.launched.connect(controls.end_windup)
 	controls.retract_requested.connect(_cut)
@@ -52,6 +55,7 @@ func reset_room() -> void:
 	look.reset()
 	lock.clear()
 	controls.reset_feet()
+	sling.drop_enemy()
 	sling.cut()
 	corrections.reset()
 	glide.reset(chamber.dimensions.z, chamber.dimensions.x, start, chamber.field)
@@ -74,6 +78,21 @@ func _dropped() -> void:
 	controls.end_windup()
 	corrections.reset()
 	feedback.drop()
+
+
+func _enemy_dropped() -> void:
+	controls.end_tow()
+	lock.clear()
+	look.reset()
+	pace.refresh(sling)
+	feedback.drop()
+
+
+func _reel_enemy(down: bool) -> void:
+	if sling.enemy_line != null:
+		sling.enemy_line.reeling = down
+		look.reset()
+		sling.aim_enemy(controls.angles)
 
 
 func _hop(direction: Vector2) -> void:
@@ -100,7 +119,10 @@ func _trigger(down: bool) -> void:
 	if down:
 		corrections.reset()
 		_place_view()
+		var free: bool = sling.enemy_line == null
 		sling.press(aim_point())
+		if free and sling.enemy_line != null:
+			controls.begin_tow()
 		sling.aim_enemy(controls.angles)
 		pace.refresh(sling)
 		lock.clear()
@@ -117,7 +139,7 @@ func aim_point() -> Vector3:
 		return hit if sling.can_reach(hit) else Vector3.INF
 	return lock.resolve(
 		chamber,
-		targets.live,
+		targets.live if sling.enemy_line == null else null,
 		view.position,
 		ray,
 		sling.max_anchor_distance,
@@ -132,9 +154,9 @@ func _physics_process(delta: float) -> void:
 	corrections.advance(delta)
 	var dt: float = pace.scale * delta
 	sling.aim_enemy(controls.angles, look.steer)
-	if sling.line != null:
+	if sling.enemy_line != null:
 		# Preserve the cut window by slowing tow engagement with a lined-up throw.
-		sling.line.clock_ratio = 1.0 if pace.aligned else 1.0 / pace.scale
+		sling.enemy_line.clock_ratio = 1.0 if pace.aligned else 1.0 / pace.scale
 	sling.advance(dt, lean)
 	pace.record(glide.velocity.length(), dt)
 	pace.refresh(sling, delta)

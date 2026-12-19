@@ -1,8 +1,10 @@
-# Hyperbounce · Single grapple
+# HyperTension · Grapple controls
 
 [Launch and tension](launch-controls.md) · [Hop](hop.md) · [Moving anchors](moving-anchors.md)
 
-**Confirmed** · LT and RT share one aimed grapple. During windup the first trigger controls tension and the second enables steering. During a moving catch the first squeeze owns the reel. If both overlap, release and press the second one again before it can reel. LB and RB pull to the sides of travel. Unhooked, you can turn freely at any speed. During an aimed enemy catch the right stick [steers the enemy](handling.md) and the cable helps it settle alongside.
+**Confirmed** · Aim with one sight. RT can grab a surface or an enemy. A moving enemy catch automatically transfers to LT. This leaves RT available for a separate movement cable and keeps side pulls available. See [towing while carving](handling.md) for the playtest.
+
+**Provisional** · With no enemy in tow, LT still mirrors RT and the first squeeze owns the movement reel until released. Catching an enemy directly with LT starts reeling immediately. During a tow, RT and side pulls target scenery only. At rest, an enemy can still serve as a [launch anchor](launch-controls.md).
 
 ## Square arena
 
@@ -24,18 +26,20 @@ Follow the [installation steps](../README.md). Tap the regular Play button in Go
 | Ease tension while staying attached | Release the initiating trigger | Release the initiating input |
 | Adjust the heading during windup | Hold the other trigger and steer left/right | Shift and left/right arrows |
 | Launch at the current tension | A | Space |
-| Catch and reel while moving | Hold LT or RT, release to stay hooked, hold again to resume | Right mouse or E |
-| Cut the line or cancel a launch | B | B |
-| While free, tug left/right or hold for a wider carve | LB / RB | Z / C |
+| Fire while gliding, hold to reel scenery | RT | Right mouse or E |
+| Reel a caught enemy and steer it with look | Hold LT | Hold Q |
+| Release the enemy with its current momentum | X | X |
+| Cut the movement line or cancel a launch | B | B |
+| Tug left/right or hold for a wider carve while free or towing | LB / RB | Z / C |
 | [Hop in any direction](hop.md) | Flick the left stick, then center | Arrow keys |
 | Restart the room | Y | R |
 
-On touch, hold GRAPPLE to charge and release to ease tension. Use LEAN L/R during windup, swipe from the hop pad to hop, and tap LAUNCH to commit. Drag outside them to aim. Tap the top-left panel to restart.
+On touch, hold GRAPPLE to charge and release to ease tension. Use LEAN L/R during windup, swipe from the hop pad to hop, and tap LAUNCH to commit. For a moving catch use GRAPPLE, then REEL and DROP for the enemy. CUT still releases the movement cable. Drag outside the pads to aim. Tap the top-left panel to restart.
 
 ## What to try
 
 1. Aim at the first red bumper until the reticle turns green. Charge fully and press A with the stick centered. Reset, hold both triggers and steer to clear its edge. Center the stick before firing. The green guide should hold the same direction and predict your first contact or stop. The cable accelerates you until the stretch runs out or you hit something. Keep the exit velocity.
-2. Aim across your glide. Hold RT, release it, coast toward the anchor and squeeze LT. There should be a pull right away even after closing a long gap. Purple shows the attached path. Green shows where a cut would take you. Watch the line wrap and unwind. The normal limit is 56 m of routed cable. A [hop](hop.md#behavior-and-tuning) can temporarily extend it. B cuts without adding a kick.
+2. Aim across your glide. Hold RT, release it, coast toward the anchor and squeeze LT. There should be a pull right away even after closing a long gap. Purple shows the attached path. Green shows the free glide with all cables released. Watch the line wrap and unwind. The normal limit is 56 m of routed cable. A [hop](hop.md#behavior-and-tuning) can temporarily extend it. B cuts without adding a kick.
 3. While free, look sideways and tap LB. Then try holding it. Compare that heading change to a sideways left-stick flick, which moves you into a parallel lane. Repeat to the right. Check whether either action is easy to trigger by mistake.
 
 **Provisional** · Quick pulls aim to the side of travel, favor a nearby cylinder and fall back to the wall or floor. A tap turns sharply and lets go. A hold reaches farther in open space, then holds a smooth bend until release. Center the stick after steering before flicking to hop.
@@ -54,14 +58,15 @@ Change one Inspector setting at a time in the single-grapple scene. To try a slo
 | [Controls](../single_grapple/controls.gd) | A flick crosses 78% stick deflection in any direction. Return to the stick dead zone to rearm. |
 | [Glide](../player/glide.gd) | Peak drag is 3.0 m/s². Rebound Retention, Bumper Rebound and Bumper Reset Seconds control impacts. |
 
-A normal swing takes up cable as the path shortens. Either trigger resumes at the current length. A held bumper uses the same routed swing without the winch. The [hop](hop.md) works during either action. The guide accounts for the remaining hop distance.
+A normal swing takes up cable as the path shortens. Reeling resumes at the current length. A held bumper uses the same routed swing without the winch. The [hop](hop.md) works during either action. The guide accounts for the remaining hop distance.
 
-Run the [handling](../tests/handling.gd), [movement](../tests/single_grapple.gd) and [mass](../tests/moving_anchors.gd) checks from the project root.
+Run the [handoff](../tests/handoff.gd), [handling](../tests/handling.gd), [movement](../tests/single_grapple.gd) and [mass](../tests/moving_anchors.gd) checks from the project root.
 
 ```sh
 godot --headless --script res://tests/single_grapple.gd
 godot --headless --script res://tests/moving_anchors.gd
 godot --headless --script res://tests/handling.gd
+godot --headless --script res://tests/handoff.gd
 ```
 
 Use a physical controller and a tablet for the feel and performance checks.

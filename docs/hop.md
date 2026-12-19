@@ -14,7 +14,7 @@
 
 **Provisional** · Keep the floor constraint and steady view. A short push, glide and settling sound suggest a hop. A hop covers 1.65 m in 0.20 s. Set **Hop Distance** and **Hop Seconds** on [Glide](../player/glide.gd). A sweep clips the displacement at the first obstacle. Normal glide, impacts and cable forces continue independently.
 
-Only the extra route length caused by moving outward during a hop pays out more cable. The attached line can extend beyond 56 m. Passing around a bumper counts its wrap. Moving closer takes the extension back up. Releasing the cable clears it and new shots still have the normal reach. The HUD shows the live limit. An ordinary overrun still cuts without a kick.
+Only the extra route length caused by moving outward during a hop pays out more cable. When [towing while carving](handling.md), each route pays out independently for the same hop. The attached line can extend beyond 56 m. Passing around a bumper counts its wrap. Moving closer takes the extension back up. Releasing the cable clears it and new shots still have the normal reach. The HUD shows the live limit. An ordinary overrun still cuts without a kick.
 
 ## Hands-on checks
 

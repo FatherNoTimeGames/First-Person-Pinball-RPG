@@ -1,11 +1,19 @@
 extends "res://player/controls.gd"
 ## Keep aim and trigger input separate from the stick's steering and hop gestures.
+signal enemy_reel(down: bool)
+signal drop_requested
 signal launch_requested
 signal side_pull(side: int, down: bool)
 signal hop_requested(direction: Vector2)
 
-enum Pad { LEFT, RIGHT, LEAN_LEFT, LEAN_RIGHT, CUT, GRAPPLE, HOP, LAUNCH }
-const CAPTIONS := ["PULL L", "PULL R", "LEAN L", "LEAN R", "CUT", "GRAPPLE", "HOP", "LAUNCH"]
+enum Pad { LEFT, RIGHT, LEAN_LEFT, LEAN_RIGHT, CUT, GRAPPLE, HOP, LAUNCH, REEL, DROP }
+const CAPTIONS := [
+	"PULL L", "PULL R", "LEAN L", "LEAN R", "CUT", "GRAPPLE", "HOP", "LAUNCH", "REEL", "DROP"
+]
+@export_group("Enemy tether")
+@export var drop_button: JoyButton = JOY_BUTTON_X
+@export var drop_key: Key = KEY_X
+@export var reel_key: Key = KEY_Q
 @export_group("Quick pulls")
 @export var pull_left: JoyButton = JOY_BUTTON_LEFT_SHOULDER
 @export var pull_right: JoyButton = JOY_BUTTON_RIGHT_SHOULDER
@@ -19,6 +27,8 @@ const CAPTIONS := ["PULL L", "PULL R", "LEAN L", "LEAN R", "CUT", "GRAPPLE", "HO
 @export_range(10, 90, 1) var swipe_threshold := 32.0
 var winding := false
 var lean := 0.0
+var towing := false
+var _enemy_owner := &""
 var _armed := true
 var _directions := [false, false, false, false]
 var _stick := Vector2.ZERO
@@ -41,6 +51,7 @@ func step(delta: float) -> void:
 
 
 func _clear() -> void:
+	_enemy_owner = &""
 	_pending_look = Vector2.ZERO
 	_armed = true
 	lean = 0.0
@@ -72,6 +83,9 @@ func _feet(direction: Vector2) -> void:
 
 func begin_windup() -> void:
 	winding = true
+	if _enemy_owner != &"":
+		_enemy_owner = &""
+		enemy_reel.emit(false)
 	# The second trigger on this controller steers until launch or cut.
 	if String(_owner).begins_with("joy_"):
 		var prefix := String(_owner).get_slice("_", 1)
@@ -96,7 +110,37 @@ func steering() -> bool:
 	return winding and (_shift or _pressed.has(_steer_source))
 
 
+func begin_tow() -> void:
+	towing = true
+	# Keep the analog press latched until release. A drifting RT cannot fire twice.
+	if left_owns():
+		_enemy_owner = _owner
+		enemy_reel.emit(true)
+	_owner = &""
+
+
+func end_tow() -> void:
+	towing = false
+	_enemy_owner = &""
+
+
 func _edge(down: bool, source: StringName = &"touch") -> void:
+	var left := String(source).ends_with("_%d" % JOY_AXIS_TRIGGER_LEFT)
+	var dedicated := source in [&"reel_key", &"reel_touch"]
+	if dedicated or (towing and left and not winding):
+		if down == _pressed.has(source):
+			return
+		if down:
+			_pressed[source] = true
+			if towing and _enemy_owner == &"" and not winding:
+				_enemy_owner = source
+				enemy_reel.emit(true)
+		else:
+			_pressed.erase(source)
+			if source == _enemy_owner:
+				_enemy_owner = &""
+				enemy_reel.emit(false)
+		return
 	if not winding:
 		super._edge(down, source)
 		return
@@ -161,6 +205,11 @@ func _pad_action(pad: int, down: bool) -> void:
 				retract_requested.emit()
 		Pad.GRAPPLE:
 			_edge(down)
+		Pad.REEL:
+			_edge(down, &"reel_touch")
+		Pad.DROP:
+			if down:
+				drop_requested.emit()
 
 
 func _input(event: InputEvent) -> void:
@@ -175,13 +224,21 @@ func _input(event: InputEvent) -> void:
 		elif event.axis == JOY_AXIS_LEFT_Y:
 			_feet(Vector2(_stick.x, -event.axis_value))
 	elif event is InputEventJoypadButton:
-		if event.button_index == pull_left:
+		if event.button_index == drop_button and event.pressed:
+			drop_requested.emit()
+		elif event.button_index == pull_left:
 			_pad_action(Pad.LEFT, event.pressed)
 		elif event.button_index == pull_right:
 			_pad_action(Pad.RIGHT, event.pressed)
 		elif event.button_index == launch_button and event.pressed:
 			launch_requested.emit()
 	elif event is InputEventKey and not event.echo:
+		if reel_key in [event.physical_keycode, event.keycode]:
+			_edge(event.pressed, &"reel_key")
+			return
+		if drop_key in [event.physical_keycode, event.keycode] and event.pressed:
+			drop_requested.emit()
+			return
 		var keys := [
 			pull_left_key,
 			pull_right_key,
@@ -208,7 +265,18 @@ func _input(event: InputEvent) -> void:
 				return
 
 
+func pad_visible(pad: int) -> bool:
+	if pad == Pad.LAUNCH:
+		return winding
+	if pad in [Pad.REEL, Pad.DROP]:
+		return towing and (pad == Pad.DROP or not winding)
+	return true
+
+
 func touch_rect(pad: int, area: Vector2) -> Rect2:
+	if pad in [Pad.REEL, Pad.DROP]:
+		var y := area.y - (334 if winding else 254)
+		return Rect2(area.x - (212 if pad == Pad.REEL else 115), y, 89, 68)
 	if pad == Pad.LAUNCH:
 		return Rect2(area.x - 212, area.y - 254, 186, 68)
 	if pad == Pad.HOP:
@@ -248,7 +316,7 @@ func _touch(event: InputEvent) -> void:
 		reset_requested.emit()
 		return
 	for i in CAPTIONS.size():
-		if i == Pad.LAUNCH and not winding:
+		if not pad_visible(i):
 			continue
 		if touch_rect(i, area).has_point(event.position):
 			fingers[event.index] = i

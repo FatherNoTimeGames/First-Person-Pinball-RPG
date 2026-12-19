@@ -13,7 +13,7 @@ func clear() -> void:
 
 func _save(hit: Vector3, pair) -> Vector3:
 	point = hit
-	enemy = pair.surface_id(hit)
+	enemy = pair.surface_id(hit) if pair != null else -1
 	if enemy >= 0:
 		_local = hit - PlaneXZ.world_at(pair.bodies[enemy].point, 0)
 	return point
@@ -21,7 +21,9 @@ func _save(hit: Vector3, pair) -> Vector3:
 
 func _visible(room, pair, eye: Vector3, hit: Vector3) -> bool:
 	var toward := eye.direction_to(hit)
-	var distance := minf(pair.pick(eye, toward), room.field.aim_distance(eye, toward))
+	var distance := minf(
+		pair.pick(eye, toward) if pair != null else INF, room.field.aim_distance(eye, toward)
+	)
 	return absf(distance - eye.distance_to(hit)) < 0.003
 
 
@@ -29,7 +31,10 @@ func resolve(
 	room, pair, eye: Vector3, ray: Vector3, reach: float, margin: float, multiplier: float
 ) -> Vector3:
 	var direct: Vector3 = room.hit(eye, ray)
-	var target: float = pair.pick(eye, ray)
+	# While towing, RT can acquire only scenery. Keep the same bumper lock.
+	if pair == null and enemy >= 0:
+		clear()
+	var target: float = pair.pick(eye, ray) if pair != null else INF
 	var cylinder: float = room.field.aim_distance(eye, ray)
 	var distance := minf(target, cylinder)
 	var straight := distance <= reach and distance <= eye.distance_to(direct) + 0.001
@@ -53,7 +58,7 @@ func resolve(
 	var best := Vector3.INF
 	var angle := INF
 	for choice in [
-		pair.shapes.assisted_point(eye, ray, reach, enemy_margin),
+		pair.shapes.assisted_point(eye, ray, reach, enemy_margin) if pair != null else Vector3.INF,
 		room.field.assisted_point(eye, ray, reach, margin)
 	]:
 		if choice.is_finite() and _visible(room, pair, eye, choice):
@@ -67,7 +72,7 @@ func resolve(
 
 
 func _same_surface(room, pair, hit: Vector3, old: Vector3) -> bool:
-	var id: int = pair.surface_id(hit)
+	var id: int = pair.surface_id(hit) if pair != null else -1
 	if enemy >= 0 or id >= 0:
 		return id == enemy
 	var field = room.field

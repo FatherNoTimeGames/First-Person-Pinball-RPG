@@ -100,6 +100,7 @@ func _view() -> void:
 		a.point = Vector2(75, 0)
 		_aim(0)
 		lab._trigger(true)
+		lab._reel_enemy(true)
 		var previous := 0.0
 		var fastest := 0.0
 		for i in 32:
@@ -108,10 +109,10 @@ func _view() -> void:
 			fastest = maxf(fastest, absf(lab.controls.angles.y - previous) / DT)
 			previous = lab.controls.angles.y
 		_check(fastest <= lab.look.enemy_rate + 0.01 and fastest > 0, "enemy look speed cap")
-		_check(rig.line.local_hit.y * sign_value > 0.2, "hook slides across rim")
+		_check(rig.enemy_line.local_hit.y * sign_value > 0.2, "hook slides across rim")
 		_check(a.velocity.y * sign_value > 0.1, "look steers enemy both ways")
 		var released: Vector2 = a.velocity
-		lab._cut()
+		rig.drop_enemy()
 		_check(released == a.velocity, "cut carries aimed velocity")
 
 
@@ -125,8 +126,7 @@ func _tow() -> void:
 			a.point = Vector2(50, 51 * side)
 			_aim(-90 * side)
 			lab._trigger(true)
-			if not reel:
-				lab._trigger(false)
+			lab._reel_enemy(reel)
 			_check(
 				is_equal_approx(pace.scale, pace.catch_scale) and pace.flash == 1,
 				"fast catch pulse"
@@ -134,11 +134,11 @@ func _tow() -> void:
 			for i in 240:
 				lab._physics_process(DT)
 				if i == 24:
-					_check(rig.line.tow_time < rig.tow_delay, "initial swing before tow")
-					_check(rig.line.sideways == 0, "view recenter cannot steer")
+					_check(rig.enemy_line.tow_time < rig.tow_delay, "initial swing before tow")
+					_check(rig.enemy_line.sideways == 0, "view recenter cannot steer")
 				if i == 70:
 					_check(pace.scale > pace.catch_scale and pace.scale < 1, "eased recovery")
-			_check(pace.scale == 1 and rig.line != null, "full speed while attached")
+			_check(pace.scale == 1 and rig.enemy_line != null, "full speed while attached")
 			var d: Vector2 = a.point - player.point
 			var f: Vector2 = player.velocity.normalized()
 			_check(absf(d.dot(f)) < 1.5 and f.cross(d) * side > 3, "on caught flank")
@@ -146,13 +146,18 @@ func _tow() -> void:
 			var yaw := Vector2.RIGHT.rotated(-deg_to_rad(lab.controls.angles.y))
 			_check(absf(yaw.angle_to(d)) < deg_to_rad(40), "in view at neutral")
 			var v: Vector2 = a.velocity
-			lab._cut()
+			rig.drop_enemy()
 			_check(a.velocity == v and pace.scale == 1, "release without impulse")
-	lab.reset_room()
-	player.velocity = Vector2(20, 0)
-	_aim(12)
-	lab._trigger(true)
-	_check(rig.line.target == 0 and pace.scale == 1, "20 m/s excludes catch pulse")
+	for speed in [9.99, 10.0, 10.01, 20.0]:
+		lab.reset_room()
+		player.velocity = Vector2(speed, 0)
+		_aim(12)
+		lab._trigger(true)
+		var expected: float = 1.0 if speed < 10.0 else pace.catch_scale
+		_check(
+			rig.enemy_line.target == 0 and is_equal_approx(pace.scale, expected),
+			"catch at %.2f m/s" % speed
+		)
 	lab.reset_room()
 	player.velocity = Vector2(45, 0)
 	_aim(-32)
@@ -186,7 +191,7 @@ func _throw() -> void:
 	a.point = Vector2(75, 0)
 	b.point = Vector2(85, 0)
 	pace.refresh(rig)
-	lab._cut()
+	rig.drop_enemy()
 	_check(not pace.aligned and pace.scale == 1, "cut exits slowdown")
 	for i in 95:
 		lab._physics_process(DT)
