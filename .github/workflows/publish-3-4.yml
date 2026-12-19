@@ -1,0 +1,44 @@
+name: Publish HyperTension 3.4
+on:
+  push:
+    branches: [publish/hypertension-3.4]
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'FatherNoTimeGames/First-Person-Pinball-RPG'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify the packaged playtest and publish the two downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          fetch_part() {
+            gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/git/blobs/$1"
+          }
+          game=HyperTension-3.4-Windows-x64.zip
+          project=HyperTension-3.4.zip
+          fetch_part e358bb764e13efd16e273eb1c6e6bff37042e9d3 > "$project"
+          {
+            fetch_part 571d0d46bce377e24785908abe2eb21aed6403a5
+            fetch_part d4f301ca562a9e49fea195dfbaa22f535f5e70b3
+            fetch_part d5dba52fabfd26205e9cd96291e1a1ee49ce7d90
+            fetch_part 455eab0c5b1e6a13e4db7692936ef0bc9841f713
+          } > "$game"
+          echo "a104a55dbd914cbfa6a91d9a694ff2f9d5e1a40ec9032e8666ac1d6ae3b0936a  $game" | sha256sum -c -
+          echo "100eaf8f9c5a14c65db83b875c3bd1c63cc23f187cdef5442618d8d3af6bafea  $project" | sha256sum -c -
+          unzip -tq "$game"
+          unzip -tq "$project"
+          gh release create v3.4 "$game" "$project" \
+            --target fbf49762b180cd2f3c86a38976e0c9b4604ecdfc --title 'HyperTension 3.4 · First playtest' \
+            --notes '### Play on Windows
+          Download **HyperTension-3.4-Windows-x64.zip**, extract it, then open **HyperTension.exe**. The tutorial starts on first play. Use Menu/Start or T to skip or replay. A controller is recommended.
+
+          ### Edit in Godot
+          Extract **HyperTension-3.4.zip** to a new folder and import **project.godot** in Godot 4.8. This includes the full project, tutorial, tests and Windows export preset.
+
+          Already on 3.3? The [smaller update](https://github.com/FatherNoTimeGames/First-Person-Pinball-RPG/raw/refs/heads/main/updates/HyperTension-3.4-update.zip) merges into that project.'
